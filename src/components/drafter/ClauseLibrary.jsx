@@ -201,7 +201,7 @@ export default function ClauseLibrary({ documentType, onGenerateDraft, isGenerat
         <button
           onClick={handleGenerateDraft}
           disabled={isGenerating || selectedClauses.length === 0}
-          className="px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-lg hover:from-purple-700 hover:to-pink-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed font-medium flex items-center gap-2"
+          className="px-6 py-3 bg-[#045A38] text-[#F9EBD7] rounded-full hover:bg-[#E34222] transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-semibold text-sm flex items-center gap-2"
         >
           {isGenerating ? (
             <>

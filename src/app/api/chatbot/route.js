@@ -74,7 +74,7 @@ export async function POST(request) {
     fullPrompt += `💡 YOUR RESPONSE (be helpful and answer the question directly):\n`;
 
     const response = await geminiClient.generateContent(fullPrompt, {
-      model: 'gemini-2.0-flash',
+      model: 'gemini-3.8-flash',
       generationConfig: {
         temperature: 0.9,
         topP: 0.95,
@@ -147,7 +147,7 @@ export async function GET() {
   return NextResponse.json({ 
     status: 'active',
     message: 'Chatbot API is running',
-    model: 'gemini-2.0-flash',
+    model: 'gemini-3.8-flash',
     capabilities: [
       'Answer legal questions',
       'Analyze documents',

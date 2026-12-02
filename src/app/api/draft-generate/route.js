@@ -7,15 +7,6 @@ export async function POST(request) {
   try {
     const { mode, formData, userId } = await request.json();
 
-    // CHECK AUTHENTICATION
-    if (!userId) {
-      console.error('❌ No userId provided');
-      return NextResponse.json(
-        { success: false, error: 'User not authenticated. Please login.' },
-        { status: 401 }
-      );
-    }
-
     if (!formData?.prompt) {
       return NextResponse.json(
         { success: false, error: 'Prompt is required' },
@@ -23,7 +14,7 @@ export async function POST(request) {
       );
     }
 
-    console.log('🚀 Starting draft generation for user:', userId);
+    console.log('🚀 Starting draft generation for:', userId || 'guest');
 
     const geminiClient = getGeminiClient();
 
@@ -76,7 +67,7 @@ Generate a complete legal document following the formatting rules exactly. Do NO
     console.log('🤖 Calling Gemini API...');
 
     const response = await geminiClient.generateContent(fullPrompt, {
-      model: 'gemini-2.0-flash',
+      model: 'gemini-3.8-flash',
       generationConfig: {
         temperature: 0.3,
         topP: 0.8,
@@ -108,24 +99,28 @@ Generate a complete legal document following the formatting rules exactly. Do NO
     const pdfBytes = await generatePDFWithTemplate(draft, documentTitle, 'Legal Document');
     
     console.log('✅ PDF generated:', (pdfBytes.length / 1024).toFixed(2), 'KB');
-    console.log('💾 Saving to Firestore with base64...');
-
-    // ✅ SAVE TO FIRESTORE (WITH BASE64 PDF)
-    const savedDraft = await saveDraft(userId, {
-      content: draft,
-      title: documentTitle,
-      pdfBytes: pdfBytes, // Will be converted to base64
-      jurisdiction: formData.jurisdiction || 'Not specified'
-    });
-
-    console.log(`✅ Draft saved successfully with ID: ${savedDraft.id}`);
+    let draftId = null;
+    if (userId) {
+      console.log('💾 Saving to Firestore with base64...');
+      const savedDraft = await saveDraft(userId, {
+        content: draft,
+        title: documentTitle,
+        pdfBytes: pdfBytes,
+        jurisdiction: formData.jurisdiction || 'Not specified'
+      });
+      draftId = savedDraft.id;
+      console.log(`✅ Draft saved successfully with ID: ${draftId}`);
+    } else {
+      console.log('ℹ️ Guest mode: skipping Firestore save');
+    }
 
     return NextResponse.json({
       success: true,
       draft: draft,
-      draftId: savedDraft.id,
+      draftId: draftId,
+      isGuest: !userId,
       metadata: {
-        model: 'gemini-2.0-flash',
+        model: 'gemini-3.8-flash',
         source: response.source,
         isPaid: response.isPaid,
         tokensUsed: response.tokensUsed,

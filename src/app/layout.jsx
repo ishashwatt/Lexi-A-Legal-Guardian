@@ -1,8 +1,23 @@
 import "./globals.css";
-import Chatbot from "../components/chatbot/ChatBot";
+import { Instrument_Serif, Plus_Jakarta_Sans } from 'next/font/google';
 import { LanguageProvider } from '../context/LanguageContext';
 import { AnalysisProvider } from '../context/AnalysisContext';
-import { AuthProvider } from '../context/AuthContext';  
+import { AuthProvider } from '../context/AuthContext';
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ['latin'],
+  weight: ['400'],
+  style: ['normal'],
+  variable: '--font-serif',
+  display: 'swap',
+});
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-sans',
+  display: 'swap',
+});
 
 export const metadata = {
   title: "Lexi - A Legal Guardian",
@@ -21,7 +36,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${instrumentSerif.variable} ${plusJakarta.variable}`}>
       <head>
         {/* Performance optimizations */}
         <link rel="preload" as="font" />

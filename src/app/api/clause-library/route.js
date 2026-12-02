@@ -30,7 +30,7 @@ Provide 5-10 professionally drafted clause templates in JSON format:
 }`;
 
     const response = await geminiClient.generateContent(prompt, {
-      model: 'gemini-2.0-flash',
+      model: 'gemini-3.8-flash',
       generationConfig: {
         temperature: 0.5,
         topP: 0.9,

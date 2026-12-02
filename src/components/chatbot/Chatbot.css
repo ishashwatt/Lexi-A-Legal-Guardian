@@ -561,7 +561,7 @@ body.show-emoji-picker em-emoji-picker{
 }
 
 .message-text em {
-    font-style: italic;
+    font-style: normal;
 }
 
 .message-text br {

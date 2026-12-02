@@ -142,7 +142,7 @@ export default function PlainLanguageInput({ documentType, onSubmit, isGeneratin
               className="w-full text-left px-4 py-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-white/80 text-sm transition-colors"
               disabled={isGenerating}
             >
-              <span className="text-purple-400 mr-2">💡</span>
+              <span className="text-[#E34222] font-bold mr-2">Tip:</span>
               {example}
             </motion.button>
           ))}
@@ -163,7 +163,7 @@ export default function PlainLanguageInput({ documentType, onSubmit, isGeneratin
         <button
           type="submit"
           disabled={isGenerating || !isValidLength || !prompt.trim()}
-          className="px-8 py-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-lg hover:from-purple-700 hover:to-pink-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed font-medium flex items-center gap-2"
+          className="px-8 py-3 bg-[#045A38] text-[#F9EBD7] rounded-full hover:bg-[#E34222] transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-semibold text-sm flex items-center gap-2"
         >
           {isGenerating ? (
             <>
@@ -187,7 +187,7 @@ export default function PlainLanguageInput({ documentType, onSubmit, isGeneratin
       {/* Disclaimer */}
       <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-4">
         <p className="text-yellow-200 text-xs leading-relaxed">
-          <strong>⚠️ Important:</strong> AI-generated documents require professional legal review. 
+          <strong>Important:</strong> AI-generated documents require professional legal review. 
           This tool provides initial drafts only and should not replace consultation with a licensed attorney 
           for matters involving significant legal or financial consequences.
         </p>

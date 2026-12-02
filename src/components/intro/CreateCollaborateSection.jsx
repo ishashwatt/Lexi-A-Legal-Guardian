@@ -11,54 +11,31 @@ export default function CreateCollaborateSection() {
 
   const items = [
     {
-      icon: (
-        <svg className="w-10 h-10 text-blue-500" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M12 2L2 7L12 12L22 7L12 2Z" opacity="0.3"/>
-          <path d="M2 17L12 22L22 17" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
-          <path d="M2 12L12 17L22 12" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
-      ),
-      title: 'AI',
-      description: 'Advanced AI analyzes your contracts in seconds. Upload any legal document and receive comprehensive insights powered by cutting-edge machine learning algorithms.',
-      photoPath: '/images/ai-analysis.png' // ✅ Replace with your photo path
+      num: '01',
+      title: 'AI Ingestion',
+      description: 'Upload PDF, DOCX, or TXT contracts. Lexi parses every clause and structure in seconds.',
+      photoPath: '/images/ai-analysis.png?v=2'
     },
     {
-      icon: (
-        <svg className="w-10 h-10 text-purple-500" viewBox="0 0 24 24" fill="currentColor">
-          <rect x="3" y="3" width="18" height="18" rx="2" opacity="0.3"/>
-          <path d="M8 12L11 15L16 9" stroke="white" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
-      ),
-      title: 'Analyze',
-      description: 'Upload any legal document and receive instant AI-powered analysis. Our intelligent system breaks down complex clauses, identifies key terms, and highlights potential risks.',
-      photoPath: '/images/analyze-dashboard.png' // ✅ Replace with your photo path
+      num: '02',
+      title: 'Deep Risk Analysis',
+      description: 'Automatically scores financial, legal, compliance, and operational exposure across every section.',
+      photoPath: '/images/analyze-dashboard.png?v=2'
     },
     {
-      icon: (
-        <svg className="w-10 h-10 text-pink-500" viewBox="0 0 24 24" fill="currentColor">
-          <circle cx="12" cy="12" r="10" opacity="0.3"/>
-          <path d="M12 8V12L15 15" stroke="white" strokeWidth="2" fill="none" strokeLinecap="round"/>
-        </svg>
-      ),
-      title: 'Understand',
-      description: 'Complex legal jargon translated into plain English. Get clear explanations of contract terms, obligations, and potential implications in language everyone can understand.',
-      photoPath: '/images/understand-view.png' // ✅ Replace with your photo path
+      num: '03',
+      title: 'Plain-English Clarity',
+      description: 'Complex legal jargon translated into clear explanations and real-world impact.',
+      photoPath: '/images/understand-view.png?v=2'
     },
     {
-      icon: (
-        <svg className="w-10 h-10 text-cyan-500" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" opacity="0.3"/>
-          <path d="M12 8V12" stroke="white" strokeWidth="2" fill="none" strokeLinecap="round"/>
-          <circle cx="12" cy="16" r="1" fill="white"/>
-        </svg>
-      ),
-      title: 'Protect',
-      description: 'Identify one-sided clauses and hidden risks before you sign. Our AI highlights potentially harmful terms, suggests negotiation points, and helps protect your interests.',
-      photoPath: '/images/protect-system.png' // ✅ Replace with your photo path
+      num: '04',
+      title: 'Negotiate & Protect',
+      description: 'Spots one-sided terms, missing protections, and gives actionable counter-points before you sign.',
+      photoPath: '/images/protect-system.png?v=2'
     }
   ];
 
-  // ✅ SCROLL DETECTION - Using IntersectionObserver
   useEffect(() => {
     const options = {
       root: null,
@@ -79,16 +56,11 @@ export default function CreateCollaborateSection() {
 
     const observer = new IntersectionObserver(callback, options);
     const photoElements = document.querySelectorAll('.photo-item');
-    photoElements.forEach((element) => {
-      observer.observe(element);
-    });
+    photoElements.forEach((element) => observer.observe(element));
 
-    return () => {
-      observer.disconnect();
-    };
+    return () => observer.disconnect();
   }, []);
 
-  // Handle title clicks
   const handleTitleClick = (index) => {
     const photoItem = document.querySelector(`#photo-item-${index}`);
     if (photoItem) {
@@ -99,50 +71,54 @@ export default function CreateCollaborateSection() {
   };
 
   return (
-    <section id="how-it-works" ref={sectionRef} className="py-8 px-6">
-      <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Section Title */}
-        <motion.h2
+    <section id="how-it-works" ref={sectionRef} className="py-20 lg:py-28 px-4 sm:px-6 lg:px-8 border-b border-[#045A38]/15">
+      <div className="max-w-7xl mx-auto">
+        {/* Editorial Section Header */}
+        <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.6 }}
-          className="text-5xl md:text-6xl lg:text-7xl font-bold text-white text-center mb-20"
-          style={{ 
-            fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
-            letterSpacing: '-0.03em'
-          }}
+          transition={{ duration: 0.5 }}
+          className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-16 pb-8 border-b border-[#045A38]/15"
         >
-          Analyze, <span className="text-sky-400">understand</span>, and protect
-        </motion.h2>
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#E34222] mb-3">
+              Workflow
+            </p>
+            <h2
+              className="text-4xl md:text-5xl lg:text-6xl text-[#045A38] tracking-[-0.02em]"
+              style={{ fontFamily: 'var(--font-serif), Georgia, serif', fontWeight: 400 }}
+            >
+              Analyze, <span className="text-[#E34222]">understand</span>, and protect.
+            </h2>
+          </div>
+          <p className="text-sm md:text-base text-[#045A38]/70 max-w-md">
+            Four focused steps from raw legal PDF to confident signature.
+          </p>
+        </motion.div>
 
-        {/* Desktop Layout */}
-        <div className="hidden md:grid md:grid-cols-[30%_70%] gap-10 min-h-[600px]">
-          
-          {/* LEFT SIDE - STICKY */}
-          <div className="sticky top-32 h-fit py-12">
+        {/* Desktop Sticky Layout */}
+        <div className="hidden md:grid md:grid-cols-12 gap-10 lg:gap-12 min-h-[600px]">
+          <div className="md:col-span-4 sticky top-28 h-fit py-4">
             {items.map((item, idx) => {
               const isActive = activeItem === idx;
-              
+
               return (
-                <div 
-                  key={idx} 
-                  className="cursor-pointer mb-6" 
+                <div
+                  key={idx}
+                  className="cursor-pointer mb-6"
                   onClick={() => handleTitleClick(idx)}
                 >
-                  {/* Icon + Title */}
-                  <div 
-                    className={`flex items-center gap-3 mb-3 transition-all duration-500 ${
-                      isActive ? 'opacity-100' : 'opacity-40'
-                    }`}
-                  >
-                    <div className={`transition-transform duration-500 ${
-                      isActive ? 'scale-110' : 'scale-100'
-                    }`}>
-                      {item.icon}
-                    </div>
-                    <h3 
-                      className={`text-3xl font-bold transition-colors duration-500 ${
-                        isActive ? 'text-white' : 'text-white/40'
+                  <div className="flex items-center gap-3 mb-2.5">
+                    <span
+                      className={`text-xs font-bold tracking-widest transition-colors duration-300 ${
+                        isActive ? 'text-[#E34222]' : 'text-[#045A38]/35'
+                      }`}
+                    >
+                      {item.num}
+                    </span>
+                    <h3
+                      className={`text-2xl lg:text-3xl font-bold transition-colors duration-300 ${
+                        isActive ? 'text-[#045A38]' : 'text-[#045A38]/35'
                       }`}
                       style={{ fontFamily: 'Inter, system-ui, -apple-system, sans-serif' }}
                     >
@@ -150,100 +126,60 @@ export default function CreateCollaborateSection() {
                     </h3>
                   </div>
 
-                  {/* Description */}
                   <div
-                    className="overflow-hidden transition-all duration-500 ml-1"
+                    className="overflow-hidden transition-all duration-500 pl-7"
                     style={{
-                      maxHeight: isActive ? '200px' : '0px',
+                      maxHeight: isActive ? '160px' : '0px',
                       opacity: isActive ? 1 : 0,
                       marginBottom: isActive ? '16px' : '0px'
                     }}
                   >
                     <p
-                      className="text-base leading-relaxed text-white/80"
+                      className="text-sm lg:text-base leading-relaxed text-[#045A38]/75"
                       style={{ fontFamily: 'Inter, system-ui, -apple-system, sans-serif' }}
                     >
                       {item.description}
                     </p>
                   </div>
 
-                  {/* Separator */}
                   {idx < items.length - 1 && (
-                    <div className={`border-t transition-colors duration-500 ${
-                      isActive ? 'border-white/20' : 'border-white/10'
-                    }`} />
+                    <div
+                      className={`border-t transition-colors duration-300 ${
+                        isActive ? 'border-[#E34222]' : 'border-[#045A38]/15'
+                      }`}
+                    />
                   )}
                 </div>
               );
             })}
           </div>
 
-          {/* ✅ RIGHT SIDE - SCROLLABLE PHOTOS (OPTIMIZED) */}
-          <div className="space-y-[15vh]"> {/* ✅ Reduced gap from 50vh to 15vh */}
+          <div className="md:col-span-8 space-y-24 min-w-0">
             {items.map((item, idx) => {
               const isActive = activeItem === idx;
-              
+
               return (
                 <div
                   key={idx}
                   id={`photo-item-${idx}`}
                   data-index={idx}
                   className="photo-item flex items-center justify-center"
-                  style={{ minHeight: '540px' }} // ✅ Matches photo height
                 >
                   <div
-                    className={`relative transition-all duration-500 ${
-                      isActive 
-                        ? 'scale-100 opacity-100' 
-                        : 'scale-95 opacity-60'
+                    className={`w-full transition-all duration-500 ${
+                      isActive ? 'scale-100 opacity-100' : 'scale-[0.97] opacity-60'
                     }`}
-                    style={{
-                      width: '960px', // ✅ 16:9 ratio width
-                      height: '540px', // ✅ 16:9 ratio height
-                      maxWidth: '100%'
-                    }}
                   >
-                    {/* ✅ Photo Container with Rounded Corners */}
-                    <div 
-                      className={`relative w-full h-full rounded-2xl overflow-hidden transition-all duration-500 ${
-                        isActive 
-                          ? 'shadow-2xl ring-2 ring-white/20' 
-                          : 'shadow-lg'
-                      }`}
-                      style={{
-                        backgroundColor: '#1a1a1a' // Fallback while photo loads
-                      }}
-                    >
-                      {/* ✅ Photo (Replace with your actual photos) */}
+                    <div className="relative w-full aspect-video rounded-3xl overflow-hidden border border-[#045A38]/15 bg-[#EFE7DA] shadow-xl">
                       <Image
                         src={item.photoPath}
                         alt={item.title}
                         fill
-                        className="object-cover" // ✅ Fills entire box, crops to fit
-                        style={{
-                          transition: 'all 0.5s ease'
-                        }}
-                        priority={idx === 0} // ✅ Load first image faster
+                        className="object-cover"
+                        priority={idx === 0}
                       />
-
-                      {/* ✅ Overlay gradient for better readability */}
-                      <div 
-                        className={`absolute inset-0 bg-gradient-to-t from-black/40 to-transparent transition-opacity duration-500 ${
-                          isActive ? 'opacity-0' : 'opacity-60'
-                        }`}
-                      />
-
-                      {/* ✅ Label (optional - you can remove this) */}
-                      <div 
-                        className={`absolute bottom-6 left-6 transition-all duration-500 ${
-                          isActive ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
-                        }`}
-                      >
-                        <div className="bg-black/60 backdrop-blur-sm px-4 py-2 rounded-lg">
-                          <p className="text-white font-semibold text-sm">
-                            {item.title}
-                          </p>
-                        </div>
+                      <div className="absolute top-4 left-4 bg-[#045A38] text-[#EFE7DA] px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wider">
+                        {item.num} — {item.title}
                       </div>
                     </div>
                   </div>
@@ -253,43 +189,22 @@ export default function CreateCollaborateSection() {
           </div>
         </div>
 
-        {/* ✅ MOBILE LAYOUT (OPTIMIZED) */}
+        {/* Mobile Layout */}
         <div className="md:hidden space-y-12">
           {items.map((item, idx) => (
             <motion.div
               key={idx}
-              initial={{ opacity: 0, y: 30 }}
+              initial={{ opacity: 0, y: 24 }}
               animate={isInView ? { opacity: 1, y: 0 } : {}}
-              transition={{ duration: 0.6, delay: idx * 0.1 }}
-              className="space-y-6"
+              transition={{ duration: 0.5, delay: idx * 0.08 }}
+              className="space-y-4"
             >
-              {/* Title + Icon */}
-              <div className="flex items-center gap-4">
-                <div>{item.icon}</div>
-                <h3 
-                  className="text-2xl font-bold text-white"
-                  style={{ fontFamily: 'Inter, system-ui, -apple-system, sans-serif' }}
-                >
-                  {item.title}
-                </h3>
+              <div className="flex items-center gap-3">
+                <span className="text-xs font-bold text-[#E34222]">{item.num}</span>
+                <h3 className="text-2xl font-bold text-[#045A38]">{item.title}</h3>
               </div>
-
-              {/* Description */}
-              <p 
-                className="text-base text-white/80 leading-relaxed"
-                style={{ fontFamily: 'Inter, system-ui, -apple-system, sans-serif' }}
-              >
-                {item.description}
-              </p>
-
-              {/* ✅ Photo (Mobile) */}
-              <div 
-                className="relative w-full rounded-xl overflow-hidden shadow-2xl"
-                style={{
-                  aspectRatio: '16/9', // ✅ Maintains 16:9 ratio on mobile
-                  backgroundColor: '#1a1a1a'
-                }}
-              >
+              <p className="text-sm text-[#045A38]/75 leading-relaxed">{item.description}</p>
+              <div className="relative w-full aspect-video rounded-2xl overflow-hidden border border-[#045A38]/15 bg-[#EFE7DA] shadow-md">
                 <Image
                   src={item.photoPath}
                   alt={item.title}
@@ -297,15 +212,6 @@ export default function CreateCollaborateSection() {
                   className="object-cover"
                   priority={idx === 0}
                 />
-
-                {/* Label */}
-                <div className="absolute bottom-4 left-4">
-                  <div className="bg-black/60 backdrop-blur-sm px-3 py-1.5 rounded-lg">
-                    <p className="text-white font-semibold text-xs">
-                      {item.title}
-                    </p>
-                  </div>
-                </div>
               </div>
             </motion.div>
           ))}

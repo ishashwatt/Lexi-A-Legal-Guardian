@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState, useEffect } from 'react';
 import { getRecentDocuments, getAllDocuments, getRecentDrafts, getAllDrafts } from '../../lib/dashboardService';
@@ -25,7 +25,7 @@ export default function RecentDocuments({ onUpdate }) {
   const loadDocuments = async () => {
     setLoading(true);
     try {
-      const user = auth.currentUser;
+      const user = auth?.currentUser;
       if (user) {
         console.log('📥 Loading ALL documents for user:', user.uid);
         
@@ -82,27 +82,30 @@ export default function RecentDocuments({ onUpdate }) {
   const shouldShowDrafts = (filterType === 'all' || filterType === 'draft') && filteredDrafts.length > 0;
 
   return (
-    <div className="bg-white/5 backdrop-blur-xl rounded-2xl p-4 sm:p-6 mb-8">
+    <div className="bg-[#F2E2C9]/70 border border-[#045A38]/12 rounded-3xl p-5 sm:p-8 mb-8">
       
       {/* ✅ HEADER */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
-        <h2 className="text-xl sm:text-2xl font-bold text-white">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-5">
+        <h2
+          className="text-2xl sm:text-3xl text-[#045A38]"
+          style={{ fontFamily: 'var(--font-serif), Georgia, serif', fontWeight: 400 }}
+        >
           {t('dashboard.documents.title') || 'All Documents'}
         </h2>
-        <div className="text-white/60 text-sm">
+        <div className="text-[#045A38]/70 text-xs font-bold uppercase tracking-[0.16em]">
           {allAnalyses.length + allDrafts.length} Total Documents
         </div>
       </div>
 
       {/* ✅ FILTERS */}
       {(allAnalyses.length > 0 || allDrafts.length > 0) && (
-        <div className="flex flex-col gap-3 mb-4 sm:mb-6">
+        <div className="flex flex-col gap-3 mb-6">
           
           {/* Search */}
           <div className="w-full">
             <div className="relative">
               <svg 
-                className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-white/40 pointer-events-none" 
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#045A38]/50 pointer-events-none" 
                 fill="none" 
                 stroke="currentColor" 
                 viewBox="0 0 24 24"
@@ -119,7 +122,7 @@ export default function RecentDocuments({ onUpdate }) {
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder={t('common.buttons.search') || 'Search documents...'}
-                className="w-full pl-10 pr-4 py-2.5 bg-white/10 backdrop-blur-xl rounded-lg text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all text-sm sm:text-base"
+                className="w-full pl-10 pr-4 py-2.5 bg-[#F9EBD7] border border-[#045A38]/15 rounded-2xl text-[#045A38] placeholder-[#045A38]/40 focus:outline-none focus:border-[#E34222] transition-all text-sm"
               />
             </div>
           </div>
@@ -132,12 +135,11 @@ export default function RecentDocuments({ onUpdate }) {
               <select
                 value={filterType}
                 onChange={(e) => setFilterType(e.target.value)}
-                className="w-full px-4 py-2.5 bg-white/10 backdrop-blur-xl rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all appearance-none cursor-pointer text-sm sm:text-base"
-                style={{ colorScheme: 'dark' }}
+                className="w-full px-4 py-2.5 bg-[#F9EBD7] border border-[#045A38]/15 rounded-2xl text-[#045A38] focus:outline-none focus:border-[#E34222] transition-all cursor-pointer text-sm"
               >
-                <option value="all" className="bg-gray-900">📋 All Types</option>
-                <option value="analysis" className="bg-gray-900">📄 Analyses Only</option>
-                <option value="draft" className="bg-gray-900">✍️ Drafts Only</option>
+                <option value="all">All Types</option>
+                <option value="analysis">Analyses Only</option>
+                <option value="draft">Drafts Only</option>
               </select>
             </div>
 
@@ -147,20 +149,19 @@ export default function RecentDocuments({ onUpdate }) {
                 <select
                   value={filterRisk}
                   onChange={(e) => setFilterRisk(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-white/10 backdrop-blur-xl rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all appearance-none cursor-pointer text-sm sm:text-base"
-                  style={{ colorScheme: 'dark' }}
+                  className="w-full px-4 py-2.5 bg-[#F9EBD7] border border-[#045A38]/15 rounded-2xl text-[#045A38] focus:outline-none focus:border-[#E34222] transition-all cursor-pointer text-sm"
                 >
-                  <option value="all" className="bg-gray-900">
+                  <option value="all">
                     {t('common.buttons.filter') || 'All Risk Levels'}
                   </option>
-                  <option value="high" className="bg-gray-900">
-                    🔴 {t('dashboard.documents.riskLevel.high') || 'High Risk'}
+                  <option value="high">
+                    {t('dashboard.documents.riskLevel.high') || 'High Risk'}
                   </option>
-                  <option value="medium" className="bg-gray-900">
-                    🟡 {t('dashboard.documents.riskLevel.medium') || 'Medium Risk'}
+                  <option value="medium">
+                    {t('dashboard.documents.riskLevel.medium') || 'Medium Risk'}
                   </option>
-                  <option value="low" className="bg-gray-900">
-                    🟢 {t('dashboard.documents.riskLevel.low') || 'Low Risk'}
+                  <option value="low">
+                    {t('dashboard.documents.riskLevel.low') || 'Low Risk'}
                   </option>
                 </select>
               </div>
@@ -171,32 +172,31 @@ export default function RecentDocuments({ onUpdate }) {
 
       {/* ✅ LOADING STATE */}
       {loading ? (
-        <div className="flex items-center justify-center py-8 sm:py-12">
+        <div className="flex items-center justify-center py-10">
           <div className="flex flex-col items-center gap-3">
-            <div className="animate-spin rounded-full h-10 w-10 sm:h-12 sm:w-12 border-b-2 border-blue-400"></div>
-            <p className="text-white/60 text-sm">Loading documents...</p>
+            <div className="animate-spin rounded-full h-9 w-9 border-2 border-[#045A38]/20 border-t-[#045A38]" />
+            <p className="text-[#045A38]/65 text-sm">Loading documents...</p>
           </div>
         </div>
       ) : (allAnalyses.length === 0 && allDrafts.length === 0) ? (
-        // ✅ EMPTY STATE (NO DOCUMENTS AT ALL)
-        <div className="text-center py-8 sm:py-12 px-4">
-          <div className="text-5xl sm:text-6xl mb-4">📄</div>
-          <p className="text-white/60 text-base sm:text-lg mb-2">
-            {t('dashboard.documents.noDocuments') || 'No documents yet'}
+        <div className="text-center py-12 px-4 rounded-3xl bg-[#F2E2C9]/55 border border-[#045A38]/12">
+          <p
+            className="text-2xl text-[#045A38] mb-2"
+            style={{ fontFamily: 'var(--font-serif), Georgia, serif' }}
+          >
+            No saved documents yet
           </p>
-          <p className="text-white/40 text-xs sm:text-sm">
-            {t('dashboard.documents.uploadFirst') || 'Upload or draft your first document to get started'}
+          <p className="text-[#045A38]/70 text-sm mb-6">
+            Analyze a contract or draft a new agreement to see it here.
           </p>
         </div>
       ) : (filteredAnalyses.length === 0 && filteredDrafts.length === 0) ? (
-        // ✅ EMPTY STATE (NO MATCHES)
-        <div className="text-center py-8 sm:py-12 px-4">
-          <div className="text-5xl sm:text-6xl mb-4">🔍</div>
-          <p className="text-white/60 text-base sm:text-lg mb-2">
+        <div className="text-center py-10 px-4 rounded-3xl bg-[#F2E2C9]/55 border border-[#045A38]/12">
+          <p className="text-[#045A38] font-semibold text-base mb-1">
             No documents match your filters
           </p>
-          <p className="text-white/40 text-xs sm:text-sm">
-            Try adjusting your search or filters
+          <p className="text-[#045A38]/65 text-xs sm:text-sm">
+            Try adjusting your search or filters.
           </p>
         </div>
       ) : (
@@ -206,16 +206,11 @@ export default function RecentDocuments({ onUpdate }) {
           {/* ===== ANALYSES SECTION ===== */}
           {shouldShowAnalyses && (
             <div>
-              <div className="flex items-center justify-between mb-3 pb-2 border-b border-white/10">
-                <div className="flex items-center gap-2">
-                  <svg className="w-4 h-4 sm:w-5 sm:h-5 text-blue-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                  </svg>
-                  <h3 className="text-white font-semibold text-sm sm:text-base">
-                    📄 Analyzed Documents
-                  </h3>
-                </div>
-                <span className="text-white/60 text-xs">
+              <div className="flex items-center justify-between mb-3 pb-2 border-b border-[#045A38]/12">
+                <h3 className="text-[#045A38] font-semibold text-sm sm:text-base">
+                  Analyzed Documents
+                </h3>
+                <span className="text-[#045A38]/65 text-xs font-semibold">
                   {displayedAnalyses.length} of {filteredAnalyses.length}
                 </span>
               </div>
@@ -237,11 +232,8 @@ export default function RecentDocuments({ onUpdate }) {
                 <div className="text-center mt-4">
                   <button
                     onClick={() => setShowAllAnalyses(true)}
-                    className="px-6 py-2.5 bg-blue-500/20 hover:bg-blue-500/30 border border-blue-500/30 text-blue-400 font-semibold rounded-lg transition-all duration-200 flex items-center gap-2 mx-auto"
+                    className="px-6 py-2.5 bg-[#045A38] hover:bg-[#E34222] text-[#F9EBD7] text-xs font-semibold rounded-full transition-colors inline-flex items-center gap-2 mx-auto"
                   >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                    </svg>
                     Load More ({filteredAnalyses.length - 5} more)
                   </button>
                 </div>
@@ -252,7 +244,7 @@ export default function RecentDocuments({ onUpdate }) {
                 <div className="text-center mt-4">
                   <button
                     onClick={() => setShowAllAnalyses(false)}
-                    className="text-white/60 hover:text-white text-sm font-semibold transition-colors"
+                    className="text-[#045A38]/75 hover:text-[#E34222] text-xs font-semibold transition-colors"
                   >
                     Show Less ↑
                   </button>
@@ -264,16 +256,11 @@ export default function RecentDocuments({ onUpdate }) {
           {/* ===== DRAFTS SECTION ===== */}
           {shouldShowDrafts && (
             <div>
-              <div className="flex items-center justify-between mb-3 pb-2 border-b border-white/10">
-                <div className="flex items-center gap-2">
-                  <svg className="w-4 h-4 sm:w-5 sm:h-5 text-purple-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                  </svg>
-                  <h3 className="text-white font-semibold text-sm sm:text-base">
-                    ✍️ Drafted Documents
-                  </h3>
-                </div>
-                <span className="text-white/60 text-xs">
+              <div className="flex items-center justify-between mb-3 pb-2 border-b border-[#045A38]/12">
+                <h3 className="text-[#045A38] font-semibold text-sm sm:text-base">
+                  Drafted Documents
+                </h3>
+                <span className="text-[#045A38]/65 text-xs font-semibold">
                   {displayedDrafts.length} of {filteredDrafts.length}
                 </span>
               </div>
@@ -295,11 +282,8 @@ export default function RecentDocuments({ onUpdate }) {
                 <div className="text-center mt-4">
                   <button
                     onClick={() => setShowAllDrafts(true)}
-                    className="px-6 py-2.5 bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/30 text-purple-400 font-semibold rounded-lg transition-all duration-200 flex items-center gap-2 mx-auto"
+                    className="px-6 py-2.5 bg-[#045A38] hover:bg-[#E34222] text-[#F9EBD7] text-xs font-semibold rounded-full transition-colors inline-flex items-center gap-2 mx-auto"
                   >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                    </svg>
                     Load More ({filteredDrafts.length - 5} more)
                   </button>
                 </div>
@@ -310,7 +294,7 @@ export default function RecentDocuments({ onUpdate }) {
                 <div className="text-center mt-4">
                   <button
                     onClick={() => setShowAllDrafts(false)}
-                    className="text-white/60 hover:text-white text-sm font-semibold transition-colors"
+                    className="text-[#045A38]/75 hover:text-[#E34222] text-xs font-semibold transition-colors"
                   >
                     Show Less ↑
                   </button>

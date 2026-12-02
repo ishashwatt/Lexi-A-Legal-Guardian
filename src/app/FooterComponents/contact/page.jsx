@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-
+import Navbar from '../../../components/intro/Navbar';
+import Footer from '../../../components/intro/Footer';
 
 export default function ContactPage() {
   const router = useRouter();
@@ -13,12 +14,29 @@ export default function ContactPage() {
     message: ''
   });
   const [submitted, setSubmitted] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const contactEmail = 'asklexiofficial@gmail.com';
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    // TODO: Implement actual form submission
+    const subject = encodeURIComponent(formData.subject || `Message from ${formData.name}`);
+    const body = encodeURIComponent(
+      `Name: ${formData.name}\nEmail: ${formData.email}\n\n${formData.message}`
+    );
+    window.location.href = `mailto:${contactEmail}?subject=${subject}&body=${body}`;
     setSubmitted(true);
-    setTimeout(() => setSubmitted(false), 3000);
+    setTimeout(() => setSubmitted(false), 4000);
+  };
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(contactEmail);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Fallback if clipboard API is unavailable
+    }
   };
 
   const handleChange = (e) => {
@@ -26,121 +44,174 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="min-h-screen bg-black relative overflow-x-hidden">
-      {/* Background Effects */}
-      <div className="fixed inset-0 pointer-events-none z-0">
-        <div className="absolute top-0 right-1/4 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-0 left-1/4 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl"></div>
-      </div>
+    <div
+      className="min-h-screen bg-[#F9EBD7] text-[#045A38] selection:bg-[#E34222] selection:text-[#F9EBD7]"
+      style={{ fontFamily: 'var(--font-sans), system-ui, sans-serif' }}
+    >
+      <Navbar router={router} />
 
-      
-      
-      <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
-        <button 
+      <main className="max-w-5xl mx-auto px-5 sm:px-8 pt-32 pb-24">
+        <button
           onClick={() => router.push('/intro')}
-          className="mb-6 sm:mb-8 flex items-center gap-2 text-purple-400 hover:text-purple-300 transition-colors text-sm sm:text-base"
+          className="mb-10 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-[#045A38]/70 hover:text-[#E34222] transition-colors"
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M19 12H5M12 19l-7-7 7-7"/>
-          </svg>
-          Back to Home
+          <span>←</span> Back to Home
         </button>
 
-        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-4 sm:mb-6">
-          Contact Us
-        </h1>
-        
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 mb-8">
-          {/* Contact Info Cards */}
-          <div className="backdrop-blur-sm bg-white/5 p-4 sm:p-6 rounded-2xl border border-white/10">
-            <div className="flex items-start gap-4">
-              <div className="w-12 h-12 bg-purple-500/20 rounded-full flex items-center justify-center flex-shrink-0">
-                <svg className="w-6 h-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
-                </svg>
-              </div>
-              <div>
-                <h3 className="text-white font-semibold text-lg mb-2">Email</h3>
-                <p className="text-white/70">asklexiofficial@gmail.com</p>
-                <p className="text-white/70 text-sm mt-1">We'll respond within 24 hours</p>
-              </div>
+        {/* Editorial Header */}
+        <div className="pb-12 mb-14 border-b border-[#045A38]/15">
+          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#E34222] mb-4">
+            Get in Touch
+          </p>
+          <h1
+            className="text-4xl sm:text-6xl lg:text-7xl text-[#045A38] leading-[0.98] tracking-[-0.02em] mb-5"
+            style={{ fontFamily: 'var(--font-serif), Georgia, serif', fontWeight: 400 }}
+          >
+            Let&apos;s <span className="text-[#E34222]">connect.</span>
+          </h1>
+          <p className="text-base sm:text-xl text-[#045A38]/75 max-w-2xl leading-relaxed">
+            Have feedback, a bug report, or a question about Lexi? Reach out directly by email or GitHub.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+          {/* Left: Direct Contact Details */}
+          <div className="lg:col-span-5 space-y-6">
+            <div className="p-7 rounded-3xl bg-[#F2E2C9]/65">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#E34222] mb-2">
+                Email
+              </p>
+              <a
+                href={`mailto:${contactEmail}`}
+                className="text-lg sm:text-xl font-semibold text-[#045A38] hover:text-[#E34222] transition-colors break-all"
+              >
+                {contactEmail}
+              </a>
+              <p className="text-xs text-[#045A38]/65 mt-2 mb-4">
+                For project feedback, questions, or collaboration.
+              </p>
+              <button
+                type="button"
+                onClick={handleCopyEmail}
+                className="px-4 py-2 rounded-full text-xs font-semibold bg-[#045A38] text-[#F9EBD7] hover:bg-[#E34222] transition-colors"
+              >
+                {copied ? 'Copied!' : 'Copy Email'}
+              </button>
+            </div>
+
+            <div className="p-7 rounded-3xl bg-[#F2E2C9]/65">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#E34222] mb-2">
+                Source Code
+              </p>
+              <p className="text-base font-semibold text-[#045A38] mb-1">
+                GitHub Repository
+              </p>
+              <p className="text-xs text-[#045A38]/65 mb-4">
+                Explore the codebase or open an issue on GitHub.
+              </p>
+              <a
+                href="https://github.com/ishashwatt/Lexi-A-Legal-Guardian"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold border border-[#045A38]/25 text-[#045A38] hover:bg-[#045A38] hover:text-[#F9EBD7] transition-colors"
+              >
+                View on GitHub →
+              </a>
             </div>
           </div>
-        </div>
 
-        {/* Contact Form */}
-        <div className="backdrop-blur-sm bg-white/5 p-4 sm:p-6 lg:p-8 rounded-2xl border border-white/10">
-          <h2 className="text-xl sm:text-2xl font-bold text-white mb-4 sm:mb-6">Send us a Message</h2>
-          
-          {submitted && (
-            <div className="mb-6 p-4 bg-green-500/20 border border-green-500/50 rounded-xl text-green-400 text-sm sm:text-base">
-              ✓ Message sent successfully! We'll get back to you soon.
-            </div>
-          )}
+          {/* Right: Mailto Message Composer */}
+          <div className="lg:col-span-7 p-7 sm:p-9 rounded-3xl bg-[#F2E2C9]/55">
+            <h2
+              className="text-2xl sm:text-3xl text-[#045A38] mb-2"
+              style={{ fontFamily: 'var(--font-serif), Georgia, serif', fontWeight: 400 }}
+            >
+              Send a message
+            </h2>
+            <p className="text-xs sm:text-sm text-[#045A38]/65 mb-6">
+              This will open your default email app with your message pre-filled.
+            </p>
 
-          <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+            {submitted && (
+              <div className="mb-6 p-4 rounded-2xl bg-[#045A38]/10 text-[#045A38] text-sm font-medium">
+                ✓ Opening your email client to send your message to {contactEmail}.
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#045A38]/75 mb-2">
+                    Name
+                  </label>
+                  <input
+                    type="text"
+                    name="name"
+                    value={formData.name}
+                    onChange={handleChange}
+                    required
+                    className="w-full px-4 py-3 bg-[#F9EBD7] border border-[#045A38]/15 rounded-2xl text-[#045A38] placeholder-[#045A38]/40 focus:border-[#E34222] focus:outline-none transition-colors text-sm"
+                    placeholder="Your name"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#045A38]/75 mb-2">
+                    Email
+                  </label>
+                  <input
+                    type="email"
+                    name="email"
+                    value={formData.email}
+                    onChange={handleChange}
+                    required
+                    className="w-full px-4 py-3 bg-[#F9EBD7] border border-[#045A38]/15 rounded-2xl text-[#045A38] placeholder-[#045A38]/40 focus:border-[#E34222] focus:outline-none transition-colors text-sm"
+                    placeholder="you@example.com"
+                  />
+                </div>
+              </div>
+
               <div>
-                <label className="block text-white/80 mb-2 text-sm sm:text-base">Name</label>
+                <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#045A38]/75 mb-2">
+                  Subject
+                </label>
                 <input
                   type="text"
-                  name="name"
-                  value={formData.name}
+                  name="subject"
+                  value={formData.subject}
                   onChange={handleChange}
                   required
-                  className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-white/40 focus:border-purple-500 focus:outline-none transition-colors text-sm sm:text-base"
-                  placeholder="Your name"
+                  className="w-full px-4 py-3 bg-[#F9EBD7] border border-[#045A38]/15 rounded-2xl text-[#045A38] placeholder-[#045A38]/40 focus:border-[#E34222] focus:outline-none transition-colors text-sm"
+                  placeholder="How can we help?"
                 />
               </div>
+
               <div>
-                <label className="block text-white/80 mb-2 text-sm sm:text-base">Email</label>
-                <input
-                  type="email"
-                  name="email"
-                  value={formData.email}
+                <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#045A38]/75 mb-2">
+                  Message
+                </label>
+                <textarea
+                  name="message"
+                  value={formData.message}
                   onChange={handleChange}
                   required
-                  className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-white/40 focus:border-purple-500 focus:outline-none transition-colors text-sm sm:text-base"
-                  placeholder="your@email.com"
+                  rows={5}
+                  className="w-full px-4 py-3 bg-[#F9EBD7] border border-[#045A38]/15 rounded-2xl text-[#045A38] placeholder-[#045A38]/40 focus:border-[#E34222] focus:outline-none transition-colors resize-none text-sm"
+                  placeholder="Write your message here..."
                 />
               </div>
-            </div>
 
-            <div>
-              <label className="block text-white/80 mb-2 text-sm sm:text-base">Subject</label>
-              <input
-                type="text"
-                name="subject"
-                value={formData.subject}
-                onChange={handleChange}
-                required
-                className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-white/40 focus:border-purple-500 focus:outline-none transition-colors text-sm sm:text-base"
-                placeholder="What's this about?"
-              />
-            </div>
-
-            <div>
-              <label className="block text-white/80 mb-2 text-sm sm:text-base">Message</label>
-              <textarea
-                name="message"
-                value={formData.message}
-                onChange={handleChange}
-                required
-                rows="6"
-                className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-white/40 focus:border-purple-500 focus:outline-none transition-colors resize-none text-sm sm:text-base"
-                placeholder="Tell us how we can help..."
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="w-full sm:w-auto px-8 py-3 bg-gradient-to-r from-purple-500 to-blue-500 text-white font-semibold rounded-xl hover:from-purple-600 hover:to-blue-600 transition-all transform hover:scale-105 text-sm sm:text-base"
-            >
-              Send Message
-            </button>
-          </form>
+              <button
+                type="submit"
+                className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-[#045A38] text-[#F9EBD7] hover:bg-[#E34222] font-semibold text-sm transition-colors shadow-md"
+              >
+                Send Message →
+              </button>
+            </form>
+          </div>
         </div>
-      </div>
+      </main>
+
+      <Footer router={router} />
     </div>
   );
 }

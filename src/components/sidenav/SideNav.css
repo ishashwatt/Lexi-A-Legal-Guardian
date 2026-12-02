@@ -12,16 +12,16 @@
   justify-content: center;
   align-items: center;
   z-index: 1000;
-  background: rgba(0, 0, 0, 0.4);
+  background: rgba(242, 226, 201, 0.92);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(4, 90, 56, 0.15);
   border-radius: 20px;
   padding: 18px 0;
   
   /* ✅ OPTIMIZED: Use transform instead of width for smoother animation */
-  transition: background 0.2s ease-out, box-shadow 0.2s ease-out;
-  box-shadow: 0 8px 32px 0 rgba(139, 92, 246, 0.2);
+  transition: background 0.2s ease-out, box-shadow 0.2s ease-out, width 0.2s ease-out;
+  box-shadow: 0 12px 32px 0 rgba(4, 90, 56, 0.10);
   
   /* ✅ Performance hints */
   will-change: background, box-shadow;
@@ -31,8 +31,8 @@
 /* ✅ KEEP YOUR EXPAND BEHAVIOR */
 .sidenav-container:hover {
   width: 180px;
-  background: rgba(0, 0, 0, 0.6);
-  box-shadow: 0 8px 32px 0 rgba(139, 92, 246, 0.4);
+  background: rgba(249, 235, 215, 0.98);
+  box-shadow: 0 16px 40px 0 rgba(4, 90, 56, 0.16);
 }
 
 .sidenav-items {
@@ -77,7 +77,7 @@
   font-size: 24px;
   width: 24px;
   height: 24px;
-  color: #9CA3AF;
+  color: rgba(4, 90, 56, 0.72);
   flex-shrink: 0;
   position: absolute;
   left: 25px;
@@ -89,9 +89,9 @@
 
 /* ✅ KEEP YOUR EXACT LABEL BEHAVIOR */
 .nav-label {
-  font-size: 16px;
-  font-weight: normal;
-  color: #9CA3AF;
+  font-size: 15px;
+  font-weight: 600;
+  color: rgba(4, 90, 56, 0.85);
   white-space: nowrap;
   overflow: hidden;
   max-width: 0;
@@ -100,7 +100,7 @@
   
   /* ✅ OPTIMIZED: Faster transition, add transform for smoothness */
   transition: max-width 0.2s ease-out, opacity 0.2s ease-out;
-  letter-spacing: 0.3px;
+  letter-spacing: 0.2px;
   text-align: center;
   will-change: max-width, opacity;
 }
@@ -112,17 +112,17 @@
 }
 
 .sidenav-container:hover .nav-item-container:hover {
-  background: rgba(78, 37, 41, 0.4);
+  background: rgba(227, 66, 34, 0.10);
 }
 
 .sidenav-container:hover .nav-item-container:hover .nav-icon {
-  color: #FFFFFF;
+  color: #E34222;
   transform: scale(1.1);
 }
 
 .sidenav-container:hover .nav-item-container:hover .nav-label {
-  color: #FFFFFF;
-  font-weight: bold;
+  color: #E34222;
+  font-weight: 700;
 }
 
 /* ✅ DISABLED STATE */
@@ -148,7 +148,7 @@
 }
 
 .nav-icon.loading {
-  color: #8B5CF6 !important;
+  color: #E34222 !important;
 }
 
 .nav-item-container:hover .nav-icon.loading {

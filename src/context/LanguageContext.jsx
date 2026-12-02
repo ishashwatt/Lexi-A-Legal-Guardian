@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { createContext, useState, useEffect, useContext } from 'react';
 import { auth } from '../lib/firebase';
@@ -139,6 +139,13 @@ export function LanguageProvider({ children }) {
         }
       }
     };
+
+    if (!auth) {
+      initializeLanguage(null);
+      return () => {
+        mounted = false;
+      };
+    }
 
     // ✅ NEW: Listen to auth state changes
     const unsubscribe = onAuthStateChanged(auth, (user) => {

@@ -347,30 +347,27 @@ lexi-legal-guardian/
 Create a `.env.local` file:
 
 ```env
-# Google Gemini API (AI Analysis & Drafting)
+# Google Gemini API (Free AI Studio key — powers Analysis, Detailed Summary, Drafter, Voice & ChatBot)
 GEMINI_API_KEY=your_gemini_api_key_here
-NEXT_PUBLIC_GEMINI_CHATBOT_API_KEY=your_chatbot_api_key_here
 
-# Firebase (Authentication & Database)
+# Firebase (Authentication & Firestore Database)
 NEXT_PUBLIC_FIREBASE_API_KEY=your_firebase_api_key
 NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
 NEXT_PUBLIC_FIREBASE_PROJECT_ID=your_project_id
-NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=your_project.appspot.com
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=your_project.firebasestorage.app
 NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
 NEXT_PUBLIC_FIREBASE_APP_ID=your_app_id
 
-# Google Cloud (Cloud Functions & Services)
-GOOGLE_CLOUD_PROJECT_ID=your_project_id
-GOOGLE_APPLICATION_CREDENTIALS=./google-cloud-credentials.json
+# App Base URL (use http://localhost:3001 locally, or your deployed domain in production)
+NEXT_PUBLIC_BASE_URL=http://localhost:3001
 ```
 
 ### 🔑 Getting API Keys
 
 | Service | How to Get |
 |---------|-----------|
-| **Google Gemini** | [AI Studio](https://makersuite.google.com/app/apikey) |
+| **Google Gemini** | [Google AI Studio](https://aistudio.google.com/apikey) |
 | **Firebase** | [Firebase Console](https://console.firebase.google.com/) |
-| **Google Cloud** | [GCP Console](https://console.cloud.google.com/) |
 
 ---
 
@@ -474,8 +471,8 @@ GOOGLE_APPLICATION_CREDENTIALS=./google-cloud-credentials.json
 
 #### **Support Channels**
 - 📧 **Email**: [shashrwatshukla@gmail.com](mailto:shashrwatshukla@gmail.com)
-- 🐛 **Bug Reports**: [GitHub Issues](https://github.com/shashrwatshukla/Lexi-A-Legal-Guardian/issues)
-- 💡 **Feature Requests**: [GitHub Discussions](https://github.com/shashrwatshukla/Lexi-A-Legal-Guardian/discussions)
+- 🐛 **Bug Reports**: [GitHub Issues](https://github.com/ishashwatt/Lexi-A-Legal-Guardian/issues)
+- 💡 **Feature Requests**: [GitHub Discussions](https://github.com/ishashwatt/Lexi-A-Legal-Guardian/discussions)
 - 📖 **Documentation**: [asklexi.vercel.app/docs](https://asklexi.vercel.app/FooterComponents/docs)
 
 #### **Resources**
@@ -509,7 +506,7 @@ This project wouldn't be possible without these amazing technologies:
 
 <div align="center">
 
-[![Star History Chart](https://api.star-history.com/svg?repos=shashrwatshukla/Lexi-A-Legal-Guardian&type=Date)](https://star-history.com/#shashrwatshukla/Lexi-A-Legal-Guardian&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=ishashwatt/Lexi-A-Legal-Guardian&type=Date)](https://star-history.com/#ishashwatt/Lexi-A-Legal-Guardian&Date)
 
 ---
 
@@ -522,8 +519,8 @@ This project wouldn't be possible without these amazing technologies:
 ### **🚀 Get Started in 30 Seconds**
 
 [![Explore Lexi Live](https://img.shields.io/badge/🚀_Explore_Lexi_Live-8B5CF6?style=for-the-badge&logo=vercel&logoColor=white)](https://asklexi.vercel.app)
-[![Star on GitHub](https://img.shields.io/badge/⭐_Star_on_GitHub-000000?style=for-the-badge&logo=github&logoColor=white)](https://github.com/shashrwatshukla/Lexi-A-Legal-Guardian/stargazers)
-[![Fork Repository](https://img.shields.io/badge/🔱_Fork_Repository-00AA00?style=for-the-badge&logo=git&logoColor=white)](https://github.com/shashrwatshukla/Lexi-A-Legal-Guardian/fork)
+[![Star on GitHub](https://img.shields.io/badge/⭐_Star_on_GitHub-000000?style=for-the-badge&logo=github&logoColor=white)](https://github.com/ishashwatt/Lexi-A-Legal-Guardian/stargazers)
+[![Fork Repository](https://img.shields.io/badge/🔱_Fork_Repository-00AA00?style=for-the-badge&logo=git&logoColor=white)](https://github.com/ishashwatt/Lexi-A-Legal-Guardian/fork)
 
 ---
 

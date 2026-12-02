@@ -79,7 +79,7 @@ export default function DocumentTypeSelector({ selectedType, onSelectType }) {
             onClick={() => onSelectType(doc.id)}
             className={`w-full text-left p-4 rounded-lg transition-all ${
               selectedType === doc.id
-                ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg scale-105'
+                ? 'bg-[#045A38] text-[#F9EBD7] shadow-md'
                 : 'bg-white/5 text-white/80 hover:bg-white/10'
             }`}
           >

@@ -3,8 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import jsPDF from "jspdf";
-import html2canvas from "html2canvas";
+import { exportDetailedSummaryPDF } from "../../lib/exportReportPdf";
 
 const fadeInUp = {
   initial: { opacity: 0, y: 20 },
@@ -110,7 +109,7 @@ export default function DetailedSummary({ analysis }) {
     } catch (err) {
       console.error('❌ Summary generation error:', err);
       setError(err.message);
-      setDetailedSummary('⚠️ Summary generation failed. Please try again.');
+      setDetailedSummary('Summary generation failed. Please try again.');
     } finally {
       setTimeout(() => setIsGenerating(false), 500);
     }
@@ -121,133 +120,13 @@ export default function DetailedSummary({ analysis }) {
       alert('Summary is still being generated. Please wait...');
       return;
     }
-    
+
     setIsDownloading(true);
-    console.log('🚀 Starting PDF generation...');
-    
     try {
-      const tempContainer = document.createElement('div');
-      tempContainer.style.position = 'absolute';
-      tempContainer.style.left = '-9999px';
-      tempContainer.style.width = '210mm';
-      tempContainer.style.background = '#ffffff';
-      tempContainer.style.padding = '20mm';
-      tempContainer.style.fontFamily = 'Arial, sans-serif';
-      document.body.appendChild(tempContainer);
-
-      const formattedHTML = `
-        <div style="max-width: 170mm; margin: 0 auto;">
-          <div style="text-align: center; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 2px solid #3b82f6;">
-            <h1 style="font-size: 24px; font-weight: bold; color: #1f2937; margin-bottom: 10px;">
-              📄 Detailed Legal Summary
-            </h1>
-            <p style="font-size: 14px; color: #6b7280; font-style: italic;">
-              ${analysis?.metadata?.fileName?.replace(/\.[^/.]+$/, '') || 'Legal Document'}
-            </p>
-            <p style="font-size: 12px; color: #9ca3af; margin-top: 10px;">
-              ${new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
-            </p>
-          </div>
-
-          <div style="line-height: 1.8; font-size: 13px; color: #374151;">
-            ${detailedSummary
-              .split(/\n\n+/)
-              .map(para => {
-                const trimmed = para.trim();
-                
-                if (/^[A-Z\s]+:?$/.test(trimmed) || 
-                    trimmed.startsWith('SECTION') || 
-                    trimmed.startsWith('WHAT THIS') ||
-                    trimmed.startsWith('IMPORTANT DATES') ||
-                    trimmed.startsWith('MONEY') ||
-                    trimmed.startsWith('YOUR RIGHTS') ||
-                    trimmed.startsWith('KEY THINGS') ||
-                    trimmed.startsWith('LEGAL JARGON')) {
-                  return `<h2 style="font-size: 16px; font-weight: bold; color: #1f2937; margin-top: 25px; margin-bottom: 15px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb;">${trimmed}</h2>`;
-                }
-                
-                if (/^[•\-\*]/.test(trimmed)) {
-                  return `<p style="margin-bottom: 12px; margin-left: 20px;"><span style="color: #3b82f6; font-weight: bold;">•</span> ${trimmed.replace(/^[•\-\*]\s*/, '')}</p>`;
-                }
-                
-                return `<p style="margin-bottom: 15px; text-align: justify;">${trimmed}</p>`;
-              })
-              .join('')}
-          </div>
-
-          <div style="margin-top: 40px; padding-top: 20px; border-top: 2px solid #e5e7eb; text-align: center;">
-            <p style="font-size: 11px; color: #6b7280; font-style: italic;">
-              ✨ AI-generated summary. For official legal advice, consult a licensed attorney.
-            </p>
-          </div>
-        </div>
-      `;
-
-      tempContainer.innerHTML = formattedHTML;
-      await new Promise(resolve => setTimeout(resolve, 500));
-
-      const canvas = await html2canvas(tempContainer, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: '#ffffff',
-        logging: false
+      await exportDetailedSummaryPDF({
+        detailedSummary,
+        fileName: analysis?.metadata?.fileName || 'Legal Document'
       });
-
-      document.body.removeChild(tempContainer);
-
-      const pdf = new jsPDF({
-        orientation: 'portrait',
-        unit: 'mm',
-        format: 'a4',
-        compress: true
-      });
-
-      const pageWidth = 210;
-      const pageHeight = 297;
-      const margin = 10;
-      const contentWidth = pageWidth - (margin * 2);
-      const contentHeight = pageHeight - (margin * 2);
-      const imgWidth = contentWidth;
-      const imgHeightMM = (canvas.height * contentWidth) / canvas.width;
-
-      let yPosition = margin;
-      let remainingHeight = imgHeightMM;
-      let sourceY = 0;
-      let pageNumber = 1;
-
-      while (remainingHeight > 0) {
-        if (pageNumber > 1) {
-          pdf.addPage();
-          yPosition = margin;
-        }
-
-        const heightForThisPage = Math.min(contentHeight, remainingHeight);
-        const sourceHeight = (heightForThisPage * canvas.height) / imgHeightMM;
-
-        const pageCanvas = document.createElement('canvas');
-        pageCanvas.width = canvas.width;
-        pageCanvas.height = sourceHeight;
-
-        const pageCtx = pageCanvas.getContext('2d');
-        pageCtx.drawImage(canvas, 0, sourceY, canvas.width, sourceHeight, 0, 0, canvas.width, sourceHeight);
-
-        const pageImgData = pageCanvas.toDataURL('image/png', 1.0);
-        pdf.addImage(pageImgData, 'PNG', margin, yPosition, imgWidth, heightForThisPage, undefined, 'FAST');
-
-        sourceY += sourceHeight;
-        remainingHeight -= heightForThisPage;
-        pageNumber++;
-
-        if (pageNumber > 50) break;
-      }
-
-      const fileName = `Detailed_Summary_${
-        analysis?.metadata?.fileName?.replace(/\.[^/.]+$/, '') || 'Document'
-      }_${new Date().toISOString().slice(0, 10)}.pdf`;
-
-      pdf.save(fileName);
-      console.log('✅ PDF downloaded:', fileName);
-
     } catch (err) {
       console.error('❌ PDF Error:', err);
       alert('PDF generation failed: ' + err.message);
@@ -324,111 +203,77 @@ export default function DetailedSummary({ analysis }) {
       className="relative w-full mb-10"
     >
       {/* Header - Centered */}
-      <div className="text-center mb-6">
-        <div className="flex items-center justify-center gap-2">
-          <motion.div
-            animate={{ rotate: [0, 5, -5, 0] }}
-            transition={{ duration: 3, repeat: Infinity }}
-            className="text-2xl"
-          >
-            📝
-          </motion.div>
-          <h3 className="text-xl font-bold text-white">Detailed Summary</h3>
-        </div>
+      <div className="text-center mb-5">
+        <h3
+          className="text-2xl sm:text-3xl text-[#045A38]"
+          style={{ fontFamily: 'var(--font-serif), Georgia, serif' }}
+        >
+          Detailed Summary
+        </h3>
       </div>
 
       {/* COMPACT PREVIEW CARD */}
-      <motion.div variants={fadeInUp} className="relative group mx-auto max-w-6xl px-4">
-        <div className="absolute -inset-1 bg-gradient-to-r from-blue-500/20 via-purple-500/20 to-pink-500/20 rounded-2xl blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-
-        <div className="relative bg-white/95 backdrop-blur-sm rounded-xl shadow-xl border border-gray-200/50 overflow-hidden">
-          
-          <div className="bg-gradient-to-r from-blue-50 via-purple-50 to-pink-50 px-4 py-2 border-b border-gray-200/50">
-            <div className="relative flex items-center justify-center">
-              <h4 className="text-base font-bold text-gray-900 truncate max-w-[50%] sm:max-w-none">
+      <div className="relative mx-auto max-w-6xl">
+        <div className="relative bg-white rounded-3xl shadow-sm border border-[#045A38]/15 overflow-hidden">
+          <div className="bg-[#F2E2C9] px-5 py-3 border-b border-[#045A38]/12">
+            <div className="flex items-center justify-between gap-3">
+              <h4 className="text-sm sm:text-base font-bold text-[#045A38] truncate">
                 {analysis?.metadata?.fileName?.replace(/\.[^/.]+$/, '') || 'Legal Document'}
               </h4>
-              
-              {!isGenerating && detailedSummary && (
-                <div className="absolute right-0 sm:right-4 flex items-center gap-2">
-                  <motion.button
-                    onClick={handleViewFullSummary}
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    className="px-3 py-1.5 bg-gradient-to-r from-blue-500 to-blue-600 text-white text-xs font-medium rounded-lg shadow-md hover:shadow-blue-500/50 transition-all flex items-center gap-1.5"
-                  >
-                    <span>📖</span>
-                    <span className="hidden sm:inline">Read</span>
-                  </motion.button>
 
-                  <motion.button
+              {!isGenerating && detailedSummary && (
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    onClick={handleViewFullSummary}
+                    className="px-4 py-1.5 bg-[#045A38] hover:bg-[#E34222] text-[#F9EBD7] text-xs font-semibold rounded-full transition-colors"
+                  >
+                    Read Full
+                  </button>
+
+                  <button
                     onClick={downloadAsPDF}
                     disabled={isDownloading}
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-lg shadow-md transition-all flex items-center gap-1.5 ${
+                    className={`px-4 py-1.5 text-xs font-semibold rounded-full transition-colors ${
                       isDownloading
-                        ? 'bg-gray-500 cursor-not-allowed'
-                        : 'bg-gradient-to-r from-purple-500 to-purple-600 text-white hover:shadow-purple-500/50'
+                        ? 'bg-[#045A38]/40 text-[#F9EBD7] cursor-not-allowed'
+                        : 'bg-[#F9EBD7] text-[#045A38] border border-[#045A38]/20 hover:bg-[#045A38] hover:text-[#F9EBD7]'
                     }`}
                   >
-                    {isDownloading ? (
-                      <>
-                        <motion.span
-                          animate={{ rotate: 360 }}
-                          transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-                        >
-                          ⚙️
-                        </motion.span>
-                      </>
-                    ) : (
-                      <>
-                        <span>📥</span>
-                        <span className="hidden sm:inline">Download</span>
-                      </>
-                    )}
-                  </motion.button>
+                    {isDownloading ? 'Preparing...' : 'Download PDF'}
+                  </button>
                 </div>
               )}
             </div>
           </div>
 
           {/* COMPACT PREVIEW */}
-          <div ref={summaryRef} className="p-5 elegant-scrollbar">
+          <div ref={summaryRef} className="p-6">
             {isGenerating ? (
-              <div className="flex flex-col items-center justify-center py-12">
-                <motion.div
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
-                  className="text-4xl mb-4"
-                >
-                  ✨
-                </motion.div>
-                <h4 className="text-base font-semibold text-gray-800 mb-2">
+              <div className="flex flex-col items-center justify-center py-10">
+                <h4 className="text-base font-semibold text-[#045A38] mb-2">
                   Generating Summary...
                 </h4>
-                <p className="text-xs text-gray-500 mb-4 max-w-xs text-center">
+                <p className="text-xs text-[#045A38]/70 mb-4 max-w-xs text-center">
                   Converting legal jargon into simple language
                 </p>
                 <div className="w-64">
-                  <div className="bg-gray-200 rounded-full h-2 overflow-hidden">
+                  <div className="bg-[#F2E2C9] rounded-full h-2 overflow-hidden">
                     <motion.div
-                      className="h-full bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500"
+                      className="h-full bg-[#045A38]"
                       animate={{ width: `${progress}%` }}
                       transition={{ duration: 0.3 }}
                     />
                   </div>
-                  <p className="text-center text-gray-500 text-xs mt-1.5">{progress}%</p>
+                  <p className="text-center text-[#045A38]/70 text-xs mt-1.5">{progress}%</p>
                 </div>
               </div>
             ) : detailedSummary ? (
               <div className="prose prose-sm max-w-none">
-                {/* SHOW ONLY 3 ITEMS WITH FORMATTING */}
-                <div className="text-sm text-gray-700 leading-relaxed">
+                <div className="text-sm text-[#045A38]/85 leading-relaxed">
                   {formattedContent.slice(0, 3).map((item) => (
                     <div key={item.id} className="mb-2">
                       {item.isHeading ? (
-                        <h3 className="font-bold text-gray-900 text-sm">
+                        <h3 className="font-bold text-[#045A38] text-sm">
                           {renderFormattedText(item.text)}
                         </h3>
                       ) : (
@@ -440,41 +285,31 @@ export default function DetailedSummary({ analysis }) {
                   ))}
                 </div>
 
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  className="text-center py-3 mt-2"
-                >
+                <div className="text-center pt-4 mt-2">
                   <button
                     onClick={handleViewFullSummary}
-                    className="text-sm font-medium text-blue-600 hover:text-blue-700 flex items-center gap-2 mx-auto group"
+                    className="text-sm font-semibold text-[#E34222] hover:text-[#045A38] inline-flex items-center gap-2 transition-colors"
                   >
                     <span>Continue reading full summary</span>
-                    <motion.span
-                      animate={{ x: [0, 5, 0] }}
-                      transition={{ duration: 1.5, repeat: Infinity }}
-                    >
-                      →
-                    </motion.span>
+                    <span>→</span>
                   </button>
-                </motion.div>
+                </div>
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center py-12 text-center">
-                <span className="text-4xl mb-3">⚠️</span>
-                <p className="text-sm font-semibold text-gray-800 mb-1">Unable to Generate</p>
-                <p className="text-xs text-gray-500 mb-4">{error || 'Please try again'}</p>
+              <div className="flex flex-col items-center justify-center py-10 text-center">
+                <p className="text-sm font-semibold text-[#E34222] mb-1">Unable to Generate</p>
+                <p className="text-xs text-[#045A38]/70 mb-4">{error || 'Please try again'}</p>
                 <button
                   onClick={generateDetailedSummary}
-                  className="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors"
+                  className="px-5 py-2 bg-[#045A38] text-[#F9EBD7] text-xs font-semibold rounded-full hover:bg-[#E34222] transition-colors"
                 >
-                  🔄 Retry
+                  Retry
                 </button>
               </div>
             )}
           </div>
         </div>
-      </motion.div>
+      </div>
 
       <style jsx>{`
         .elegant-scrollbar::-webkit-scrollbar {

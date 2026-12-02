@@ -12,7 +12,10 @@ export async function POST(request) {
       expiresAt: null, // or set expiration date if needed
     });
 
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
+    const baseUrl =
+      process.env.NEXT_PUBLIC_BASE_URL ||
+      request.headers.get('origin') ||
+      'http://localhost:3001';
     const shareUrl = `${baseUrl}/share/${docRef.id}`;
 
     return Response.json({ 

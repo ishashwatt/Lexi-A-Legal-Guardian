@@ -128,7 +128,7 @@ export default function DraftEditor({ initialDraft, documentType, documentTitle,
           <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-gradient-to-r from-purple-900/30 to-pink-900/30 border border-purple-500/30 rounded-xl p-6 space-y-4"
+            className="bg-[#F2E2C9] border border-[#045A38]/20 rounded-2xl p-6 space-y-4"
           >
             <div className="flex justify-between items-start">
               <div>
@@ -158,7 +158,7 @@ export default function DraftEditor({ initialDraft, documentType, documentTitle,
                   >
                     <div className="flex items-start gap-3">
                       <span className="text-lg">
-                        {issue.severity === 'high' ? '🔴' : issue.severity === 'medium' ? '🟡' : '🟢'}
+                        {issue.severity === 'high' ? '[HIGH]' : issue.severity === 'medium' ? '[MEDIUM]' : '[LOW]'}
                       </span>
                       <div className="flex-1">
                         <p className="font-medium mb-1">{issue.issue}</p>
@@ -190,7 +190,7 @@ export default function DraftEditor({ initialDraft, documentType, documentTitle,
             {reviewResults.complianceCheck && (
               <div className={`p-4 rounded-lg ${reviewResults.complianceCheck.passed ? 'bg-green-500/20 border border-green-500/50' : 'bg-red-500/20 border border-red-500/50'}`}>
                 <p className="text-white font-semibold mb-1">
-                  {reviewResults.complianceCheck.passed ? '✅ Compliance Check Passed' : '⚠️ Compliance Issues Found'}
+                  {reviewResults.complianceCheck.passed ? 'Compliance Check Passed' : 'Compliance Issues Found'}
                 </p>
                 <p className="text-white/90 text-sm">{reviewResults.complianceCheck.details}</p>
               </div>
@@ -256,7 +256,7 @@ export default function DraftEditor({ initialDraft, documentType, documentTitle,
             <button
               onClick={handleSave}
               disabled={isSaving}
-              className="px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-lg hover:from-purple-700 hover:to-pink-700 transition-all disabled:opacity-50 font-medium flex items-center gap-2"
+              className="px-6 py-3 bg-[#045A38] text-[#F9EBD7] rounded-full hover:bg-[#E34222] transition-colors disabled:opacity-50 font-semibold text-sm flex items-center gap-2"
             >
               {isSaving ? (
                 <>

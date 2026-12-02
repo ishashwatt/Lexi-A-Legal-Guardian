@@ -3,8 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import jsPDF from "jspdf";
-import html2canvas from "html2canvas";
+import { exportDetailedSummaryPDF } from "../../lib/exportReportPdf";
 
 export default function DetailedSummaryPage() {
   const router = useRouter();
@@ -14,176 +13,41 @@ export default function DetailedSummaryPage() {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Get analysis from sessionStorage directly
     const storedAnalysis = sessionStorage.getItem('current_document_analysis');
-    const storedFileName = sessionStorage.getItem('current_document_filename');
-    
-    console.log('📄 Retrieved analysis from sessionStorage:', storedAnalysis ? 'Found' : 'Not found');
-    
+
     if (!storedAnalysis) {
-      console.warn('⚠️ No analysis found, redirecting...');
-      router.push('/');
+      setIsLoading(false);
       return;
     }
-    
+
     try {
       const parsedAnalysis = JSON.parse(storedAnalysis);
       setAnalysis(parsedAnalysis);
-      console.log('✅ Analysis loaded successfully');
     } catch (error) {
-      console.error('❌ Error parsing analysis:', error);
-      router.push('/');
+      console.error('Error parsing analysis:', error);
+      setIsLoading(false);
       return;
     }
-    
-    // Get summary from sessionStorage
+
     const storedSummary = sessionStorage.getItem('detailedSummary');
-    console.log('📝 Retrieved summary:', storedSummary ? `${storedSummary.length} chars` : 'Not found');
-    
     if (storedSummary) {
       setDetailedSummary(storedSummary);
-      setIsLoading(false);
-    } else {
-      console.warn('⚠️ No summary found in sessionStorage');
-      setIsLoading(false);
     }
-  }, [router]);
+    setIsLoading(false);
+  }, []);
 
   const downloadAsPDF = async () => {
     if (!detailedSummary || detailedSummary.length < 100) {
       alert('Summary is not available. Please go back and generate it first.');
       return;
     }
-    
+
     setIsDownloading(true);
-    
     try {
-      const tempContainer = document.createElement('div');
-      tempContainer.style.position = 'absolute';
-      tempContainer.style.left = '-9999px';
-      tempContainer.style.width = '210mm';
-      tempContainer.style.background = '#ffffff';
-      tempContainer.style.padding = '20mm';
-      tempContainer.style.fontFamily = 'Arial, sans-serif';
-      document.body.appendChild(tempContainer);
-
-      const formattedHTML = `
-        <div style="max-width: 170mm; margin: 0 auto;">
-          <div style="text-align: center; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 2px solid #3b82f6;">
-            <h1 style="font-size: 24px; font-weight: bold; color: #1f2937; margin-bottom: 10px;">
-              📄 Detailed Legal Summary
-            </h1>
-            <p style="font-size: 14px; color: #6b7280; font-style: italic;">
-              ${analysis?.metadata?.fileName?.replace(/\.[^/.]+$/, '') || 'Legal Document'}
-            </p>
-            <p style="font-size: 12px; color: #9ca3af; margin-top: 10px;">
-              ${new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
-            </p>
-          </div>
-
-          <div style="line-height: 1.8; font-size: 13px; color: #374151;">
-            ${detailedSummary
-  .split(/\n+/)
-  .map(line => {
-    const trimmed = line.trim();
-    if (!trimmed) return '';
-    
-    // Check if it's a heading
-    if (/^[A-Z\s]+:?$/.test(trimmed) || 
-        trimmed.startsWith('SECTION') || 
-        trimmed.startsWith('WHAT THIS') ||
-        trimmed.startsWith('IMPORTANT DATES') ||
-        trimmed.startsWith('MONEY') ||
-        trimmed.startsWith('YOUR RIGHTS') ||
-        trimmed.startsWith('KEY THINGS') ||
-        trimmed.startsWith('LEGAL JARGON')) {
-      return `<h2 style="font-size: 16px; font-weight: bold; color: #1f2937; margin-top: 25px; margin-bottom: 15px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb;">${trimmed}</h2>`;
-    }
-    
-    // Check if it's a bullet point
-    if (/^[•\-\*]/.test(trimmed)) {
-      return `<p style="margin-bottom: 10px; margin-left: 20px; line-height: 1.6;"><span style="color: #3b82f6; font-weight: bold;">•</span> ${trimmed.replace(/^[•\-\*]\s*/, '')}</p>`;
-    }
-    
-    // Regular paragraph
-    return `<p style="margin-bottom: 15px; text-align: justify; line-height: 1.7;">${trimmed}</p>`;
-  })
-  .filter(item => item !== '')
-  .join('')}
-          </div>
-
-          <div style="margin-top: 40px; padding-top: 20px; border-top: 2px solid #e5e7eb; text-align: center;">
-            <p style="font-size: 11px; color: #6b7280; font-style: italic;">
-              ✨ AI-generated summary. For official legal advice, consult a licensed attorney.
-            </p>
-          </div>
-        </div>
-      `;
-
-      tempContainer.innerHTML = formattedHTML;
-      await new Promise(resolve => setTimeout(resolve, 500));
-
-      const canvas = await html2canvas(tempContainer, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: '#ffffff',
-        logging: false
+      await exportDetailedSummaryPDF({
+        detailedSummary,
+        fileName: analysis?.metadata?.fileName || 'Legal Document'
       });
-
-      document.body.removeChild(tempContainer);
-
-      const pdf = new jsPDF({
-        orientation: 'portrait',
-        unit: 'mm',
-        format: 'a4',
-        compress: true
-      });
-
-      const pageWidth = 210;
-      const pageHeight = 297;
-      const margin = 10;
-      const contentWidth = pageWidth - (margin * 2);
-      const contentHeight = pageHeight - (margin * 2);
-      const imgWidth = contentWidth;
-      const imgHeightMM = (canvas.height * contentWidth) / canvas.width;
-
-      let yPosition = margin;
-      let remainingHeight = imgHeightMM;
-      let sourceY = 0;
-      let pageNumber = 1;
-
-      while (remainingHeight > 0) {
-        if (pageNumber > 1) {
-          pdf.addPage();
-          yPosition = margin;
-        }
-
-        const heightForThisPage = Math.min(contentHeight, remainingHeight);
-        const sourceHeight = (heightForThisPage * canvas.height) / imgHeightMM;
-
-        const pageCanvas = document.createElement('canvas');
-        pageCanvas.width = canvas.width;
-        pageCanvas.height = sourceHeight;
-
-        const pageCtx = pageCanvas.getContext('2d');
-        pageCtx.drawImage(canvas, 0, sourceY, canvas.width, sourceHeight, 0, 0, canvas.width, sourceHeight);
-
-        const pageImgData = pageCanvas.toDataURL('image/png', 1.0);
-        pdf.addImage(pageImgData, 'PNG', margin, yPosition, imgWidth, heightForThisPage, undefined, 'FAST');
-
-        sourceY += sourceHeight;
-        remainingHeight -= heightForThisPage;
-        pageNumber++;
-
-        if (pageNumber > 50) break;
-      }
-
-      const fileName = `Detailed_Summary_${
-        analysis?.metadata?.fileName?.replace(/\.[^/.]+$/, '') || 'Document'
-      }_${new Date().toISOString().slice(0, 10)}.pdf`;
-
-      pdf.save(fileName);
-      console.log('✅ PDF downloaded:', fileName);
     } catch (err) {
       console.error('❌ PDF Error:', err);
       alert('PDF generation failed: ' + err.message);
@@ -233,7 +97,7 @@ export default function DetailedSummaryPage() {
       if (part.trim().startsWith('•')) {
         return (
           <span key={index} className="block ml-4 my-2">
-            <span className="text-blue-600 font-bold">•</span>
+            <span className="text-[#E34222] font-bold">•</span>
             <span className="ml-2">{part.replace('•', '').trim()}</span>
           </span>
         );
@@ -285,16 +149,10 @@ export default function DetailedSummaryPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-[#F9EBD7] flex items-center justify-center">
         <div className="text-center">
-          <motion.div
-            animate={{ rotate: 360 }}
-            transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-            className="text-6xl mb-4"
-          >
-            ⚙️
-          </motion.div>
-          <p className="text-gray-600">Loading summary...</p>
+          <div className="w-10 h-10 border-4 border-[#045A38]/20 border-t-[#045A38] rounded-full animate-spin mx-auto mb-3" />
+          <p className="text-[#045A38] text-sm font-semibold">Loading summary...</p>
         </div>
       </div>
     );
@@ -302,16 +160,23 @@ export default function DetailedSummaryPage() {
 
   if (!analysis) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center max-w-md mx-auto p-8">
-          <span className="text-6xl mb-4 block">⚠️</span>
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">No Analysis Found</h2>
-          <p className="text-gray-600 mb-6">Please upload and analyze a document first.</p>
-          <button
-            onClick={() => router.push('/')}
-            className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+      <div className="min-h-screen bg-[#F9EBD7] text-[#045A38] flex items-center justify-center px-4">
+        <div className="text-center max-w-md mx-auto p-8 rounded-3xl bg-[#F2E2C9] border border-[#045A38]/15">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#E34222] mb-2">No Document</p>
+          <h2
+            className="text-3xl text-[#045A38] mb-2"
+            style={{ fontFamily: 'var(--font-serif), Georgia, serif' }}
           >
-            Go to Home
+            No Analysis Found
+          </h2>
+          <p className="text-sm text-[#045A38]/75 mb-6">
+            Upload and analyze a contract first to view its line-by-line summary.
+          </p>
+          <button
+            onClick={() => router.push('/home')}
+            className="px-6 py-3 rounded-full bg-[#045A38] text-[#F9EBD7] hover:bg-[#E34222] font-semibold text-sm transition-colors"
+          >
+            Open Analyzer →
           </button>
         </div>
       </div>
@@ -320,14 +185,21 @@ export default function DetailedSummaryPage() {
 
   if (!detailedSummary) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center max-w-md mx-auto p-8">
-          <span className="text-6xl mb-4 block">📝</span>
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Summary Not Generated</h2>
-          <p className="text-gray-600 mb-6">Please go back and wait for the summary to generate.</p>
+      <div className="min-h-screen bg-[#F9EBD7] text-[#045A38] flex items-center justify-center px-4">
+        <div className="text-center max-w-md mx-auto p-8 rounded-3xl bg-[#F2E2C9] border border-[#045A38]/15">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#E34222] mb-2">Pending</p>
+          <h2
+            className="text-3xl text-[#045A38] mb-2"
+            style={{ fontFamily: 'var(--font-serif), Georgia, serif' }}
+          >
+            Summary Not Generated Yet
+          </h2>
+          <p className="text-sm text-[#045A38]/75 mb-6">
+            Go back to your analysis report and wait for the detailed summary to finish generating.
+          </p>
           <button
             onClick={() => router.back()}
-            className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            className="px-6 py-3 rounded-full bg-[#045A38] text-[#F9EBD7] hover:bg-[#E34222] font-semibold text-sm transition-colors"
           >
             ← Go Back
           </button>
@@ -337,136 +209,100 @@ export default function DetailedSummaryPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Google Docs Style Header */}
-      <div className="bg-white border-b border-gray-200 sticky top-0 z-10 shadow-sm">
+    <div
+      className="min-h-screen bg-[#F9EBD7] text-[#045A38] selection:bg-[#E34222] selection:text-[#F9EBD7]"
+      style={{ fontFamily: 'var(--font-sans), system-ui, sans-serif' }}
+    >
+      {/* Sticky Header */}
+      <div className="bg-[#F2E2C9]/90 backdrop-blur-xl border-b border-[#045A38]/12 sticky top-0 z-10">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-14 sm:h-16">
-            {/* Back Button */}
+          <div className="flex items-center justify-between h-16">
             <button
               onClick={() => router.back()}
-              className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
+              className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-[#045A38]/75 hover:text-[#E34222] transition-colors"
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-              </svg>
-              <span className="hidden sm:inline text-sm font-medium">Back</span>
+              <span>←</span> Back
             </button>
 
-            {/* Title */}
-            <h1 className="text-sm sm:text-base font-semibold text-gray-900 truncate mx-4 flex-1 text-center">
+            <h1 className="text-sm sm:text-base font-semibold text-[#045A38] truncate mx-4 flex-1 text-center">
               {analysis?.metadata?.fileName?.replace(/\.[^/.]+$/, '') || 'Detailed Summary'}
             </h1>
 
-            {/* Download Button */}
-            <motion.button
+            <button
               onClick={downloadAsPDF}
               disabled={isDownloading}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className={`flex items-center gap-2 px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-lg transition-all ${
-                isDownloading
-                  ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                  : 'bg-blue-600 text-white hover:bg-blue-700 shadow-md hover:shadow-lg'
-              }`}
+              className="px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-[#045A38] text-[#F9EBD7] hover:bg-[#E34222] disabled:opacity-50 transition-colors"
             >
-              {isDownloading ? (
-                <>
-                  <motion.span
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-                  >
-                    ⚙️
-                  </motion.span>
-                  <span className="hidden sm:inline">Generating...</span>
-                </>
-              ) : (
-                <>
-                  <span>📥</span>
-                  <span className="hidden sm:inline">Download PDF</span>
-                  <span className="sm:hidden">PDF</span>
-                </>
-              )}
-            </motion.button>
+              {isDownloading ? 'Generating...' : 'Download PDF ↓'}
+            </button>
           </div>
         </div>
       </div>
 
-      {/* Main Content - Google Docs Style */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
-        <div className="bg-white shadow-lg rounded-lg overflow-hidden">
-          {/* Document Header */}
-          <div className="bg-gradient-to-r from-blue-50 via-purple-50 to-pink-50 px-6 sm:px-10 py-6 sm:py-8 border-b border-gray-200">
-            <div className="text-center">
-              <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900 mb-3">
-                📄 Simplified Legal Summary
-              </h1>
-              <p className="text-sm sm:text-base text-gray-600 italic mb-4">
-                Easy-to-understand explanation of your document
-              </p>
-              
-              {/* Animated Date Border */}
-              <div className="relative mt-6">
-                <motion.div
-                  className="h-1 rounded-full mx-auto"
-                  style={{
-                    width: '100%',
-                    maxWidth: '300px',
-                    background: 'linear-gradient(90deg, #4285F4, #EA4335, #FBBC05, #34A853, #4285F4)',
-                    backgroundSize: '200% 100%'
-                  }}
-                  animate={{
-                    backgroundPosition: ['0% 50%', '100% 50%', '0% 50%']
-                  }}
-                  transition={{
-                    duration: 3,
-                    repeat: Infinity,
-                    ease: "linear"
-                  }}
-                />
-                <p className="text-xs sm:text-sm text-gray-400 mt-3">
-                  Generated on {new Date().toLocaleDateString('en-US', { 
-                    weekday: 'long',
-                    month: 'long', 
-                    day: 'numeric', 
-                    year: 'numeric' 
-                  })}
-                </p>
-              </div>
-            </div>
+      {/* Main Content */}
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+        <div className="bg-[#F2E2C9]/70 border border-[#045A38]/15 rounded-3xl overflow-hidden shadow-xl shadow-[#045A38]/8">
+          <div className="bg-[#045A38] text-[#F9EBD7] px-6 sm:px-10 py-8 sm:py-10 text-center">
+            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#E34222] mb-2">
+              Plain-English Breakdown
+            </p>
+            <h1
+              className="text-3xl sm:text-4xl md:text-5xl mb-3"
+              style={{ fontFamily: 'var(--font-serif), Georgia, serif', fontWeight: 400 }}
+            >
+              Simplified Legal Summary
+            </h1>
+            <p className="text-sm text-[#F9EBD7]/75">
+              Generated on{' '}
+              {new Date().toLocaleDateString('en-US', {
+                weekday: 'long',
+                month: 'long',
+                day: 'numeric',
+                year: 'numeric'
+              })}
+            </p>
           </div>
 
-          {/* Content Area */}
-          <div className="px-6 sm:px-10 md:px-16 py-8 sm:py-12">
-            <div className="prose prose-sm sm:prose-base max-w-none">
-              {/* Content */}
+          <div className="px-6 sm:px-10 md:px-14 py-8 sm:py-12 bg-[#F9EBD7]">
+            <div className="max-w-none">
               {formattedContent.map((item) => (
                 <div key={item.id} className="mb-4 sm:mb-6">
                   {item.isHeading ? (
-                    <h2 className="text-lg sm:text-xl font-bold text-gray-900 mt-8 mb-4 pb-3 border-b-2 border-gray-300">
+                    <h2
+                      className="text-xl sm:text-2xl text-[#045A38] mt-8 mb-4 pb-2.5 border-b border-[#045A38]/15"
+                      style={{ fontFamily: 'var(--font-serif), Georgia, serif', fontWeight: 400 }}
+                    >
                       {renderFormattedText(item.text)}
                     </h2>
                   ) : (
-                    <p className="text-sm sm:text-base text-gray-700 leading-relaxed">
+                    <p className="text-sm sm:text-base text-[#045A38]/85 leading-relaxed">
                       {renderFormattedText(item.text)}
                     </p>
                   )}
                 </div>
               ))}
 
-              {/* Legal Terms */}
               {legalTermsFound.length > 0 && (
-                <div className="mt-12 sm:mt-16 pt-8 border-t-2 border-gray-300">
-                  <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-6">
-                    📚 Legal Jargon Explained
+                <div className="mt-12 pt-8 border-t border-[#045A38]/15">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#E34222] mb-2">
+                    Glossary
+                  </p>
+                  <h2
+                    className="text-2xl sm:text-3xl text-[#045A38] mb-6"
+                    style={{ fontFamily: 'var(--font-serif), Georgia, serif', fontWeight: 400 }}
+                  >
+                    Legal Terms Explained
                   </h2>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {legalTermsFound.map((term, index) => (
-                      <div key={index} className="bg-gray-50 rounded-lg p-4 sm:p-5 border border-gray-200 hover:border-blue-300 transition-colors">
-                        <p className="font-semibold text-gray-900 mb-2 text-sm sm:text-base">
+                      <div
+                        key={index}
+                        className="bg-[#F2E2C9]/70 rounded-2xl p-5 border border-[#045A38]/12"
+                      >
+                        <p className="font-semibold text-[#045A38] mb-1.5 text-sm sm:text-base">
                           {term.word}
                         </p>
-                        <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
+                        <p className="text-xs sm:text-sm text-[#045A38]/75 leading-relaxed">
                           {term.meaning}
                         </p>
                       </div>
@@ -475,32 +311,15 @@ export default function DetailedSummaryPage() {
                 </div>
               )}
 
-              {/* Footer */}
-              <div className="mt-12 sm:mt-16 pt-6 sm:pt-8 border-t border-gray-200 text-center">
-                <p className="text-xs sm:text-sm text-gray-500 italic">
-                  ✨ This summary was automatically generated using AI. For official legal advice, consult a licensed attorney.
+              <div className="mt-12 pt-6 border-t border-[#045A38]/15 text-center">
+                <p className="text-xs text-[#045A38]/60">
+                  This summary was generated using AI for informational purposes only. For formal legal advice, consult a licensed attorney.
                 </p>
               </div>
             </div>
           </div>
         </div>
       </div>
-
-      <style jsx>{`
-        .prose {
-          max-width: none;
-        }
-        
-        .prose p {
-          margin-bottom: 1em;
-          line-height: 1.75;
-        }
-        
-        .prose h2 {
-          margin-top: 2em;
-          margin-bottom: 1em;
-        }
-      `}</style>
     </div>
   );
 }

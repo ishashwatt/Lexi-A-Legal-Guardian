@@ -1,149 +1,100 @@
 "use client";
 
-import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useAuth } from '../../context/AuthContext'; // <-- Import the correct hook
+import { useEffect } from 'react';
+import { motion } from 'framer-motion';
+import Image from 'next/image';
+import { useAuth } from '../../context/AuthContext';
 
 export default function Hero({ router }) {
-  const [badgeText, setBadgeText] = useState(0);
-  const { user } = useAuth(); // <-- Get the REAL user object from our AuthContext
-
-  const badgeTexts = [
-    'Now with AI Chatbot',
-    'AI-Powered Contract Analysis'
-  ];
+  const { user } = useAuth();
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setBadgeText((prev) => (prev + 1) % badgeTexts.length);
-    }, 3000);
-
-    return () => clearInterval(interval);
-  }, [badgeTexts.length]); // Added dependency for safety
+    router.prefetch('/home');
+    router.prefetch('/drafter');
+    router.prefetch('/auth');
+  }, [router]);
 
   return (
-    <section className="min-h-screen flex items-center justify-center px-4 pt-[4.75rem] pb-2 will-change-transform">
-      <div className="max-w-6xl mx-auto text-center transform-gpu">
-        {/* Animated Badge - Optimized for performance */}
-        <div className="inline-block mb-4">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={badgeText}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
-              style={{
-                backfaceVisibility: "hidden",
-                WebkitBackfaceVisibility: "hidden",
-                transform: "translateZ(0)",
-                WebkitTransform: "translateZ(0)"
-              }}
-              className="px-4 py-2 bg-cyan-500/10 rounded-full transform-gpu"
-            >
-              <span className="text-sm font-semibold text-cyan-400">
-                {badgeTexts[badgeText]}
-              </span>
-            </motion.div>
-          </AnimatePresence>
-        </div>
-
-        {/* Main Title */}
+    <section className="relative pt-32 pb-20 lg:pt-40 lg:pb-28 px-5 sm:px-8 border-b border-[#045A38]/12">
+      <div className="max-w-6xl mx-auto text-center">
+        {/* Expressive Editorial Serif Headline */}
         <motion.h1
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ 
-            duration: 0.8, 
-            delay: 0.2, 
-            ease: [0.4, 0, 0.2, 1],
-            willChange: "transform, opacity"
-          }}
-          className="mb-3 transform-gpu overflow-visible py-4"
-          style={{ 
-            fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
-            fontWeight: 700,
-            letterSpacing: '-0.04em',
-            lineHeight: '1.1',
-            backfaceVisibility: "hidden",
-            WebkitBackfaceVisibility: "hidden",
-            transform: "translateZ(0)",
-            WebkitTransform: "translateZ(0)"
-          }}
+          transition={{ duration: 0.7, delay: 0.1, ease: [0.4, 0, 0.2, 1] }}
+          className="text-[clamp(3.25rem,8vw,6.75rem)] text-[#045A38] leading-[0.96] tracking-[-0.02em] mb-7"
+          style={{ fontFamily: 'var(--font-serif), Georgia, serif', fontWeight: 400 }}
         >
-          <motion.div 
-            className="text-[clamp(3rem,8vw,6rem)] text-white"
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6, delay: 0.4 }}
-          >
-            Build <span className="text-blue-400">better</span>
-          </motion.div>
-          <motion.div 
-            className="text-[clamp(3rem,8vw,6rem)] text-white"
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6, delay: 0.6 }}
-          >
-            contracts, <span className="text-cyan-400">faster</span>
-          </motion.div>
+          Understand every{' '}
+          <span className="text-[#E34222]">clause</span>
+          <br />
+          before you sign.
         </motion.h1>
 
-        {/* Subtitle */}
+        {/* Calm, Soothing Subtitle */}
         <motion.p
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.8 }}
-          className="text-lg md:text-xl text-white/90 mb-2 font-normal max-w-4xl mx-auto leading-relaxed"
-          style={{ fontFamily: 'Inter, system-ui, -apple-system, sans-serif' }}
+          transition={{ duration: 0.6, delay: 0.25 }}
+          className="text-base sm:text-xl text-[#045A38]/75 max-w-2xl mx-auto leading-relaxed mb-10 font-normal"
         >
-          The AI-powered platform transforming how professionals analyze and understand legal documents.
+          Upload any contract for instant risk scoring, plain-English explanations,
+          voice briefings, and multi-country legal drafting—without the legal jargon.
         </motion.p>
 
-        {/* Description */}
-        <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 1 }}
-          className="text-sm md:text-base text-white/70 mb-4 max-w-3xl mx-auto leading-relaxed"
-          style={{ fontFamily: 'Inter, system-ui, -apple-system, sans-serif' }}
-        >
-          Upload any contract and get instant AI-powered insights. Understand risks, 
-          negotiate better terms, and protect your interests before you sign.
-        </motion.p>
-
-        {/* CTA Buttons - FIXED WITH RELIABLE AUTH CHECK */}
+        {/* Clean Pill CTAs */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 1.2 }}
-          className="flex flex-col sm:flex-row gap-3 justify-center items-center"
+          transition={{ duration: 0.6, delay: 0.35 }}
+          className="flex flex-wrap justify-center items-center gap-4 mb-16"
         >
           <button
-            onClick={() => {
-              // If `user` object exists, they are logged in. Otherwise, they are not.
-              router.push(user ? '/home' : '/auth');
-            }}
-            className="group px-8 py-4 bg-white text-black font-bold rounded-full hover:bg-gray-200 transition-all duration-200 hover:scale-[1.02] text-base shadow-lg hover:shadow-xl"
-            style={{ fontFamily: 'Inter, system-ui, -apple-system, sans-serif' }}
+            onClick={() => router.push('/home')}
+            className="group flex items-center gap-3 pl-7 pr-2.5 py-2.5 bg-[#045A38] text-[#F9EBD7] font-semibold rounded-full hover:bg-[#E34222] transition-all duration-200 text-sm sm:text-base shadow-lg shadow-[#045A38]/15"
           >
-            <span className="flex items-center gap-2">
-              Analyze Contract
-              <svg className="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+            <span>Analyze Contract</span>
+            <span className="w-8 h-8 rounded-full bg-[#F9EBD7] text-[#045A38] group-hover:text-[#E34222] flex items-center justify-center transition-colors">
+              <svg className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 8l4 4m0 0l-4 4m4-4H3" />
               </svg>
             </span>
           </button>
 
           <button
-            onClick={() => {
-              // Same reliable check here.
-              router.push(user ? '/drafter' : '/auth');   
-            }}
-            className="px-8 py-4 bg-transparent border-2 border-white/30 text-white font-bold rounded-full hover:bg-white/10 hover:border-white/50 transition-all duration-200 hover:scale-[1.02] text-base"
-            style={{ fontFamily: 'Inter, system-ui, -apple-system, sans-serif' }}
+            onClick={() => router.push('/drafter')}
+            className="px-7 py-3.5 bg-transparent border border-[#045A38]/25 text-[#045A38] font-semibold rounded-full hover:bg-[#045A38]/5 hover:border-[#045A38] transition-all duration-200 text-sm sm:text-base"
           >
             Draft Document
           </button>
+        </motion.div>
+
+        {/* Calm, Framed Product Showcase */}
+        <motion.div
+          initial={{ opacity: 0, y: 28 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, delay: 0.45 }}
+          className="max-w-5xl mx-auto"
+        >
+          <div className="relative rounded-3xl overflow-hidden border border-[#045A38]/15 bg-[#F2E2C9] p-2 sm:p-3 shadow-2xl shadow-[#045A38]/10">
+            <div className="relative w-full aspect-[16/9] rounded-2xl overflow-hidden bg-[#045A38]/5">
+              <Image
+                src="/images/analyze-dashboard.png?v=2"
+                alt="Lexi Contract Analysis Workspace"
+                fill
+                className="object-cover"
+                priority
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap justify-center items-center gap-6 sm:gap-10 mt-8 text-xs font-semibold uppercase tracking-[0.16em] text-[#045A38]/60">
+            <span>01 • 10-Second Risk Scan</span>
+            <span className="hidden sm:inline text-[#E34222]">•</span>
+            <span>02 • Plain-English Breakdown</span>
+            <span className="hidden sm:inline text-[#E34222]">•</span>
+            <span>03 • 50+ Jurisdictions</span>
+          </div>
         </motion.div>
       </div>
     </section>

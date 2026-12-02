@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
@@ -12,49 +12,36 @@ import AccountSettings from '../../components/settings/AccountSettings';
 import PrivacySettings from '../../components/settings/PrivacySettings';
 import LanguageSettings from '../../components/settings/LanguageSettings';
 import StorageSettings from '../../components/settings/StorageSettings';
-import SupportSettings from '../../components/settings/SupportSettings';
-import AboutSettings from '../../components/settings/AboutSettings';
 
-// ===== LOADING SKELETON =====
 function SettingsSkeleton() {
   return (
-    <div className="min-h-screen bg-black">
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-black/95 backdrop-blur-xl border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
-          <div className="flex items-center gap-4">
-            <div className="w-20 h-6 bg-white/10 rounded animate-pulse"></div>
-            <div className="w-32 h-8 bg-white/10 rounded animate-pulse"></div>
-          </div>
-        </div>
-      </nav>
-
-      <div className="flex max-w-7xl mx-auto px-4 sm:px-6 pt-24 pb-12 gap-8">
-        <div className="w-64 h-96 bg-white/5 backdrop-blur-xl rounded-2xl animate-pulse hidden lg:block"></div>
+    <div className="min-h-screen bg-[#F9EBD7]">
+      <div className="flex max-w-6xl mx-auto px-5 sm:px-8 pt-28 pb-12 gap-8">
+        <div className="w-64 h-80 bg-[#F2E2C9] rounded-3xl animate-pulse hidden lg:block" />
         <div className="flex-1 space-y-6">
-          <div className="h-12 bg-white/5 backdrop-blur-xl rounded-2xl animate-pulse"></div>
-          <div className="h-64 bg-white/5 backdrop-blur-xl rounded-2xl animate-pulse"></div>
-          <div className="h-48 bg-white/5 backdrop-blur-xl rounded-2xl animate-pulse"></div>
+          <div className="h-12 bg-[#F2E2C9] rounded-3xl animate-pulse" />
+          <div className="h-64 bg-[#F2E2C9] rounded-3xl animate-pulse" />
         </div>
       </div>
     </div>
   );
 }
 
-// ===== ERROR STATE =====
 function SettingsError({ error, onRetry }) {
   return (
-    <div className="min-h-screen bg-black flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white/5 backdrop-blur-xl rounded-2xl p-8 text-center">
-        <div className="w-16 h-16 bg-red-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
-          <svg className="w-8 h-8 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-        </div>
-        <h3 className="text-xl font-bold text-white mb-2">Failed to Load Settings</h3>
-        <p className="text-white/60 text-sm mb-6">{error}</p>
+    <div className="min-h-screen bg-[#F9EBD7] text-[#045A38] flex items-center justify-center p-4">
+      <div className="max-w-md w-full bg-[#F2E2C9] border border-[#045A38]/15 rounded-3xl p-8 text-center">
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#E34222] mb-2">Error</p>
+        <h3
+          className="text-3xl text-[#045A38] mb-2"
+          style={{ fontFamily: 'var(--font-serif), Georgia, serif' }}
+        >
+          Failed to Load Settings
+        </h3>
+        <p className="text-[#045A38]/75 text-sm mb-6">{error}</p>
         <button
           onClick={onRetry}
-          className="px-6 py-3 bg-white/10 hover:bg-white/20 text-white rounded-lg font-semibold transition-colors"
+          className="px-6 py-3 bg-[#045A38] text-[#F9EBD7] hover:bg-[#E34222] rounded-full text-sm font-semibold transition-colors"
         >
           Try Again
         </button>
@@ -102,29 +89,37 @@ export default function SettingsPage() {
     }
   }, []);
 
-  // ✅ MAIN AUTH EFFECT
   useEffect(() => {
     let mounted = true;
+    router.prefetch('/dashboard');
+    router.prefetch('/auth');
+
+    if (!auth) {
+      setAuthChecked(true);
+      setLoading(false);
+      return () => { mounted = false; };
+    }
+
+    // Render shell immediately without blocking on Firestore
+    if (auth.currentUser && auth.currentUser.emailVerified) {
+      setUserData({
+        email: auth.currentUser.email,
+        createdAt: auth.currentUser.metadata?.creationTime
+      });
+    }
+    setAuthChecked(true);
+    setLoading(false);
 
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       if (!mounted) return;
 
       if (user && user.emailVerified) {
-        const success = await loadUserData(user);
-        
-        if (!mounted) return;
-        
-        // ✅ FIX: Handle failure case
-        if (success) {
-          setAuthChecked(true);
-          setLoading(false);
-        } else {
-          // Error state already set in loadUserData
-          setLoading(false);
-        }
-      } else {
-        console.log('❌ No verified user, redirecting to /auth');
-        router.replace('/auth');
+        setUserData(prev => ({
+          ...prev,
+          email: user.email,
+          createdAt: prev?.createdAt || user.metadata?.creationTime
+        }));
+        await loadUserData(user);
       }
     });
 
@@ -176,10 +171,6 @@ export default function SettingsPage() {
         return <LanguageSettings preferences={preferences} onUpdate={handleUpdate} />;
       case 'storage':
         return <StorageSettings />;
-      case 'support':
-        return <SupportSettings />;
-      case 'about':
-        return <AboutSettings />;
       default:
         return <AccountSettings userData={userData} onUpdate={handleUpdate} />;
     }
@@ -196,40 +187,78 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-black">
-      
+    <div
+      className="min-h-screen bg-[#F9EBD7] text-[#045A38]"
+      style={{ fontFamily: 'var(--font-sans), system-ui, sans-serif' }}
+    >
       {/* Navigation */}
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-black/95 backdrop-blur-xl border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => router.push('/dashboard')}
-              className="flex items-center gap-2 text-white/70 hover:text-white transition-colors"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-              </svg>
-              <span className="text-sm font-medium">
-                {t('settings.backToDashboard')}
+      <nav className="fixed top-0 left-0 right-0 z-50 bg-[#F2E2C9]/95 backdrop-blur-xl border-b border-[#045A38]/12">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-3.5">
+          <div className="flex items-center justify-between gap-4">
+            {/* Left: Brand + Nav Links (matches DashboardNav) */}
+            <div className="flex items-center gap-6">
+              <button
+                onClick={() => router.push('/intro')}
+                className="flex items-center gap-2.5 group"
+              >
+                <img src="/logo.png" alt="Lexi Logo" className="w-8 h-8 object-contain" />
+                <span
+                  className="text-2xl text-[#045A38] group-hover:text-[#E34222] transition-colors"
+                  style={{ fontFamily: 'var(--font-serif), Georgia, serif', fontWeight: 400 }}
+                >
+                  Lexi
+                </span>
+              </button>
+
+              <div className="hidden md:flex items-center gap-6 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#045A38]/75">
+                <button onClick={() => router.push('/intro')} className="hover:text-[#E34222] transition-colors">
+                  Intro
+                </button>
+                <button onClick={() => router.push('/home')} className="hover:text-[#E34222] transition-colors">
+                  Analyzer
+                </button>
+                <button onClick={() => router.push('/drafter')} className="hover:text-[#E34222] transition-colors">
+                  Drafter
+                </button>
+                <button onClick={() => router.push('/dashboard')} className="hover:text-[#E34222] transition-colors">
+                  Dashboard
+                </button>
+              </div>
+            </div>
+
+            {/* Right: Page indicator / Auth */}
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => router.push('/dashboard')}
+                className="md:hidden px-3.5 py-1.5 rounded-full border border-[#045A38]/20 text-xs font-semibold text-[#045A38]"
+              >
+                Dashboard
+              </button>
+              <span className="hidden sm:inline text-xs font-semibold text-[#045A38]/80">
+                {t('settings.title') || 'Settings'}
               </span>
-            </button>
-            <h1 className="text-xl sm:text-2xl font-bold text-white">
-              {t('settings.title')}
-            </h1>
+              {!auth?.currentUser && (
+                <button
+                  onClick={() => router.push('/auth')}
+                  className="px-5 py-2 rounded-full bg-[#045A38] text-[#F9EBD7] hover:bg-[#E34222] text-xs sm:text-sm font-semibold transition-colors"
+                >
+                  Sign In →
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </nav>
 
       {/* Content */}
-      <div className="flex max-w-7xl mx-auto px-4 sm:px-6 pt-24 pb-12 gap-8">
-        {/* ✅ OPTIMIZATION: Sidebar doesn't re-render when section changes */}
-        <SettingsSidebar 
-          activeSection={activeSection} 
-          onSectionChange={setActiveSection} 
+      <div className="flex flex-col lg:flex-row max-w-7xl mx-auto px-5 sm:px-8 pt-24 pb-12 gap-8">
+        <SettingsSidebar
+          activeSection={activeSection}
+          onSectionChange={setActiveSection}
         />
-        
-        {/* ✅ OPTIMIZATION: Only active section renders */}
-        <div className="flex-1">
+
+        {/* Settings Panels (dark container for sub-panel legibility until sub-panels are themed) */}
+        <div className="flex-1 rounded-3xl bg-[#045A38] text-[#F9EBD7] p-6 sm:p-8 shadow-xl">
           {activeComponent}
         </div>
       </div>

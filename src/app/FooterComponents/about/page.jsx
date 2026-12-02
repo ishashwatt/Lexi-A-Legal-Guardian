@@ -1,85 +1,153 @@
 "use client";
 
 import { useRouter } from 'next/navigation';
+import Navbar from '../../../components/intro/Navbar';
+import Footer from '../../../components/intro/Footer';
 
 export default function AboutPage() {
   const router = useRouter();
 
-  return (
-    <div className="min-h-screen bg-black relative overflow-x-hidden">
-      {/* Background Effects */}
-      <div className="fixed inset-0 pointer-events-none z-0">
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl"></div>
-      </div>
+  const pillars = [
+    {
+      num: '01',
+      title: 'Instant Risk Scoring',
+      desc: 'Scans uploaded PDF, DOCX, and TXT agreements to surface one-sided clauses, liability traps, and missing protections.'
+    },
+    {
+      num: '02',
+      title: 'Plain-English Clarity',
+      desc: 'Translates dense legal terminology into clear, everyday language—with both line-by-line summaries and audio briefings.'
+    },
+    {
+      num: '03',
+      title: 'Context-Aware Chatbot',
+      desc: 'Lets you ask follow-up questions about specific sections, obligations, or negotiation points in your document.'
+    },
+    {
+      num: '04',
+      title: 'Multi-Country Drafting',
+      desc: 'Generates structured legal drafts tailored to your prompt and jurisdiction, complete with AI review and PDF export.'
+    }
+  ];
 
-      
-      
-      <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
-        <button 
+  return (
+    <div
+      className="min-h-screen bg-[#F9EBD7] text-[#045A38] selection:bg-[#E34222] selection:text-[#F9EBD7]"
+      style={{ fontFamily: 'var(--font-sans), system-ui, sans-serif' }}
+    >
+      <Navbar router={router} />
+
+      <main className="max-w-5xl mx-auto px-5 sm:px-8 pt-32 pb-24">
+        <button
           onClick={() => router.push('/intro')}
-          className="mb-6 sm:mb-8 flex items-center gap-2 text-purple-400 hover:text-purple-300 transition-colors text-sm sm:text-base"
+          className="mb-10 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-[#045A38]/70 hover:text-[#E34222] transition-colors"
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M19 12H5M12 19l-7-7 7-7"/>
-          </svg>
-          Back to Home
+          <span>←</span> Back to Home
         </button>
 
-        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-4 sm:mb-6">
-          About Lexi
-        </h1>
-        
-        <div className="text-white/70 space-y-4 sm:space-y-6 text-base sm:text-lg leading-relaxed">
-          <p className="backdrop-blur-sm bg-white/5 p-4 sm:p-6 rounded-2xl border border-white/10">
-            <strong className="text-white text-lg sm:text-xl block mb-2">Our Mission</strong>
-            Lexi is an AI-powered legal document analysis platform designed to help individuals and businesses understand complex contracts with ease. We believe that everyone deserves access to clear, understandable legal information.
+        {/* Editorial Header */}
+        <div className="pb-12 mb-14 border-b border-[#045A38]/15">
+          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#E34222] mb-4">
+            About the Project
           </p>
-
-          <p className="backdrop-blur-sm bg-white/5 p-4 sm:p-6 rounded-2xl border border-white/10">
-            <strong className="text-white text-lg sm:text-xl block mb-2">What We Do</strong>
-            Our advanced AI technology analyzes legal documents in seconds, identifying potential risks, obligations, and key terms. We transform complex legal jargon into plain language that anyone can understand.
+          <h1
+            className="text-4xl sm:text-6xl lg:text-7xl text-[#045A38] leading-[0.98] tracking-[-0.02em] mb-6"
+            style={{ fontFamily: 'var(--font-serif), Georgia, serif', fontWeight: 400 }}
+          >
+            Making legal documents{' '}
+            <span className="text-[#E34222]">readable</span> for everyone.
+          </h1>
+          <p className="text-base sm:text-xl text-[#045A38]/75 max-w-3xl leading-relaxed">
+            Lexi is an AI-powered legal document analyzer and drafter built to help individuals,
+            freelancers, and founders understand what they are signing—before they commit.
           </p>
+        </div>
 
-          <div className="backdrop-blur-sm bg-white/5 p-4 sm:p-6 rounded-2xl border border-white/10">
-            <strong className="text-white text-lg sm:text-xl block mb-4">Our Features</strong>
-            <ul className="space-y-3 ml-4 sm:ml-6">
-              <li className="flex items-start gap-3">
-                <span className="text-purple-400 mt-1">✓</span>
-                <span>AI-powered contract analysis in under 60 seconds</span>
-              </li>
-              <li className="flex items-start gap-3">
-                <span className="text-purple-400 mt-1">✓</span>
-                <span>Risk assessment and hidden clause detection</span>
-              </li>
-              <li className="flex items-start gap-3">
-                <span className="text-purple-400 mt-1">✓</span>
-                <span>Document drafting with intelligent templates</span>
-              </li>
-              <li className="flex items-start gap-3">
-                <span className="text-purple-400 mt-1">✓</span>
-                <span>Interactive AI chatbot for legal questions</span>
-              </li>
-              <li className="flex items-start gap-3">
-                <span className="text-purple-400 mt-1">✓</span>
-                <span>Multi-language support and voice summaries</span>
-              </li>
-            </ul>
+        {/* Mission & Vision */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-16">
+          <div className="p-8 rounded-3xl bg-[#F2E2C9]/60">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#E34222] mb-3">
+              Our Mission
+            </p>
+            <h2
+              className="text-2xl sm:text-3xl text-[#045A38] mb-3"
+              style={{ fontFamily: 'var(--font-serif), Georgia, serif', fontWeight: 400 }}
+            >
+              Clarity without the legal bill.
+            </h2>
+            <p className="text-sm sm:text-base text-[#045A38]/75 leading-relaxed">
+              Contracts are written in dense jargon that most people skip reading. Lexi breaks down
+              every clause, highlights hidden obligations, and gives practical negotiation points in seconds.
+            </p>
           </div>
 
-          <p className="backdrop-blur-sm bg-white/5 p-4 sm:p-6 rounded-2xl border border-white/10">
-            <strong className="text-white text-lg sm:text-xl block mb-2">Our Vision</strong>
-            We envision a world where legal documents are no longer intimidating barriers, but clear, accessible resources that empower informed decision-making for everyone.
-          </p>
-
-          <div className="backdrop-blur-sm bg-gradient-to-r from-purple-500/10 to-blue-500/10 p-4 sm:p-6 rounded-2xl border border-purple-500/20 mt-6 sm:mt-8">
-            <p className="text-white text-center text-base sm:text-lg">
-              <strong className="block mb-2">Join thousands of users</strong>
-              who trust Lexi to protect their legal interests
+          <div className="p-8 rounded-3xl bg-[#F2E2C9]/60">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#E34222] mb-3">
+              Our Vision
+            </p>
+            <h2
+              className="text-2xl sm:text-3xl text-[#045A38] mb-3"
+              style={{ fontFamily: 'var(--font-serif), Georgia, serif', fontWeight: 400 }}
+            >
+              Confident decisions before every signature.
+            </h2>
+            <p className="text-sm sm:text-base text-[#045A38]/75 leading-relaxed">
+              Whether you are reviewing an NDA, a freelance agreement, or drafting a new document,
+              Lexi acts as a calm, plain-English first-pass guardian.
             </p>
           </div>
         </div>
-      </div>
+
+        {/* Core Pillars */}
+        <div className="mb-16">
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#E34222] mb-6">
+            What Lexi Does
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            {pillars.map((item) => (
+              <div
+                key={item.num}
+                className="p-7 rounded-3xl bg-[#F2E2C9]/45 border border-[#045A38]/10"
+              >
+                <span className="text-xs font-bold tracking-widest text-[#E34222] block mb-3">
+                  {item.num}
+                </span>
+                <h3
+                  className="text-2xl text-[#045A38] mb-2"
+                  style={{ fontFamily: 'var(--font-serif), Georgia, serif', fontWeight: 400 }}
+                >
+                  {item.title}
+                </h3>
+                <p className="text-sm text-[#045A38]/75 leading-relaxed">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Closing CTA Banner */}
+        <div className="p-8 rounded-3xl bg-[#045A38] text-[#F9EBD7] flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#E34222] mb-2">
+              Get Started
+            </p>
+            <h3
+              className="text-2xl sm:text-3xl"
+              style={{ fontFamily: 'var(--font-serif), Georgia, serif', fontWeight: 400 }}
+            >
+              Built for speed, clarity, and accessibility.
+            </h3>
+          </div>
+
+          <button
+            onClick={() => router.push('/auth')}
+            className="flex-shrink-0 px-6 py-3 rounded-full bg-[#F9EBD7] text-[#045A38] hover:bg-[#E34222] hover:text-[#F9EBD7] font-semibold text-sm transition-colors"
+          >
+            Try Lexi →
+          </button>
+        </div>
+      </main>
+
+      <Footer router={router} />
     </div>
   );
 }

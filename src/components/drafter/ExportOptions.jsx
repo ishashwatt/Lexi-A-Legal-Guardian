@@ -75,7 +75,7 @@ export default function ExportOptions({ draft, documentType, documentTitle }) {
           <button
             onClick={handleGeneratePDFPreview}
             disabled={isGenerating}
-            className="w-full px-4 py-3 bg-gradient-to-r from-blue-600 to-cyan-600 text-white rounded-lg hover:from-blue-700 hover:to-cyan-700 transition-all disabled:opacity-50 font-medium flex items-center justify-center gap-2"
+            className="w-full px-4 py-3 bg-[#045A38] text-[#F9EBD7] rounded-full hover:bg-[#E34222] transition-colors disabled:opacity-50 font-semibold text-sm flex items-center justify-center gap-2"
           >
             {isGenerating ? (
               <>
@@ -100,7 +100,7 @@ export default function ExportOptions({ draft, documentType, documentTitle }) {
           <button
             onClick={handleDownloadPDF}
             disabled={isGenerating}
-            className="w-full px-4 py-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-lg hover:from-purple-700 hover:to-pink-700 transition-all disabled:opacity-50 font-medium flex items-center justify-center gap-2"
+            className="w-full px-4 py-3 bg-[#F2E2C9] text-[#045A38] border border-[#045A38]/20 rounded-full hover:bg-[#045A38] hover:text-[#F9EBD7] transition-colors disabled:opacity-50 font-semibold text-sm flex items-center justify-center gap-2"
           >
             {isGenerating ? (
               <>
@@ -165,14 +165,14 @@ export default function ExportOptions({ draft, documentType, documentTitle }) {
         {/* Disclaimer */}
         <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-3">
           <p className="text-yellow-200 text-xs leading-relaxed">
-            <strong>⚠️ Legal Review Required:</strong> This AI-generated document must be reviewed by a qualified attorney before use.
+            <strong>Legal Review Required:</strong> This AI-generated document must be reviewed by a qualified attorney before use.
           </p>
         </div>
       </div>
 
       {/* PDF Preview Modal */}
       {showPreview && pdfPreviewUrl && (
-        <div className="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-[#045A38]/45 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-slate-900 rounded-2xl border border-white/20 w-full max-w-6xl h-[90vh] flex flex-col">
             {/* Modal Header */}
             <div className="flex justify-between items-center p-6 border-b border-white/10">
@@ -183,7 +183,7 @@ export default function ExportOptions({ draft, documentType, documentTitle }) {
               <div className="flex gap-3">
                 <button
                   onClick={handleDownloadPDF}
-                  className="px-4 py-2 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-lg hover:from-purple-700 hover:to-pink-700 transition-all flex items-center gap-2"
+                  className="px-4 py-2 bg-[#045A38] text-[#F9EBD7] rounded-full hover:bg-[#E34222] transition-colors text-xs font-semibold flex items-center gap-2"
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>

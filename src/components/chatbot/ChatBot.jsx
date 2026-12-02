@@ -1,787 +1,525 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useAnalysis } from '../../context/AnalysisContext';
-import './Chatbot.css';
+
+const INITIAL_MESSAGE = {
+  id: 'welcome',
+  type: 'bot',
+  text: "Hello! I'm Lexi, your AI legal assistant. Upload a contract here or on the main page, and ask me anything about clauses, risks, or legal terms."
+};
 
 export default function ChatBot() {
-  const [isLoaded, setIsLoaded] = useState(false);
   const { currentAnalysis, saveAnalysis } = useAnalysis();
+  const [isOpen, setIsOpen] = useState(false);
   const [showWelcome, setShowWelcome] = useState(false);
-  const [uploadedDocument, setUploadedDocument] = useState(null);
-  const [documentAnalysis, setDocumentAnalysis] = useState(null);
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const currentlySpeakingRef = useRef(null);
+  const [messages, setMessages] = useState([INITIAL_MESSAGE]);
+  const [input, setInput] = useState('');
+  const [isSending, setIsSending] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
+  const [speakingId, setSpeakingId] = useState(null);
+  const [copiedId, setCopiedId] = useState(null);
+  const [docContext, setDocContext] = useState(null);
+
+  const chatEndRef = useRef(null);
   const fileInputRef = useRef(null);
-  const isProcessingFileRef = useRef(false);
-  const documentAnalysisRef = useRef(null);
-  const conversationHistoryRef = useRef([]);
+  const recognitionRef = useRef(null);
+  const lastLoadedDocRef = useRef(null);
 
+  // Show welcome hint briefly on mount
   useEffect(() => {
-    console.log('Chatbot component mounted');
-
-    setTimeout(() => {
-      setShowWelcome(true);
-    }, 1000);
-
-    const welcomeTimer = setTimeout(() => {
-      setShowWelcome(false);
-    }, 6000);
-
-    const handleClickOutside = (e) => {
-      if (!e.target.closest('.welcome-popup') && !e.target.closest('#chatbot-toggler')) {
-        setShowWelcome(false);
-      }
+    const showTimer = setTimeout(() => setShowWelcome(true), 1200);
+    const hideTimer = setTimeout(() => setShowWelcome(false), 6200);
+    return () => {
+      clearTimeout(showTimer);
+      clearTimeout(hideTimer);
     };
-    document.addEventListener('click', handleClickOutside);
+  }, []);
 
-    if (!document.querySelector('link[href*="Material+Symbols"]')) {
-      const link = document.createElement('link');
-      link.rel = 'stylesheet';
-      link.href = 'https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200';
-      document.head.appendChild(link);
+  // Sync document context from AnalysisContext or sessionStorage
+  useEffect(() => {
+    let resolved = null;
+
+    if (currentAnalysis?.analysisResults) {
+      resolved = currentAnalysis.analysisResults;
+    } else if (typeof window !== 'undefined') {
+      try {
+        const raw = sessionStorage.getItem('documentAnalysis');
+        if (raw) resolved = JSON.parse(raw);
+      } catch {
+        // Ignore malformed sessionStorage
+      }
     }
 
-    const emojiScript = document.createElement('script');
-    emojiScript.src = 'https://cdn.jsdelivr.net/npm/emoji-mart@latest/dist/browser.js';
-    emojiScript.async = true;
-    emojiScript.onload = () => {
-      console.log('Emoji script loaded');
-      initializeChatbot();
-    };
-    document.body.appendChild(emojiScript);
-
-    const initializeChatbot = () => {
-      console.log('Initializing chatbot...');
-
-      const chatBody = document.querySelector(".chat-body");
-      const messageInput = document.querySelector(".message-input");
-      const sendMessageButton = document.querySelector("#send-message");
-      const fileInput = document.querySelector("#file-input");
-      const fileUploadWrapper = document.querySelector(".file-upload-wrapper");
-      const fileCancelButton = document.querySelector("#file-cancel");
-      const chatbotToggler = document.querySelector("#chatbot-toggler");
-      const closeChatbot = document.querySelector("#close-chatbot");
-      const emojiPickerBtn = document.querySelector("#emoji-picker");
-      const voiceInputBtn = document.querySelector("#voice-input");
-
-      if (!chatbotToggler) {
-        console.error('Chatbot toggler not found!');
-        return;
-      }
-
-      fileInputRef.current = fileInput;
-
-      const userData = { message: null, mime_type: null, file: {} };
-      let recognition = null;
-      let isRecording = false;
-      let lastCheckedFileName = null;
-
-      const checkForMainPageDocument = () => {
-        const analysisJSON = sessionStorage.getItem('documentAnalysis');
-        const docJSON = sessionStorage.getItem('uploadedDocument');
-
-        if (analysisJSON && docJSON) {
-          try {
-            const analysis = JSON.parse(analysisJSON);
-            const docData = JSON.parse(docJSON);
-
-            if (lastCheckedFileName === docData.fileName) {
-              return;
-            }
-
-            console.log('New document detected:', docData.fileName);
-            lastCheckedFileName = docData.fileName;
-
-            conversationHistoryRef.current = [];
-            
-            setDocumentAnalysis(analysis);
-            documentAnalysisRef.current = analysis;
-            setUploadedDocument({ name: docData.fileName });
-
-            const botAvatar = `<svg class="bot-avatar" xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 1024 1024">
-              <path d="M738.3 287.6H285.7c-59 0-106.8 47.8-106.8 106.8v303.1c0 59 47.8 106.8 106.8 106.8h81.5v111.1c0 .7.8 1.1 1.4.7l166.9-110.6 41.8-.8h117.4l43.6-.4c59 0 106.8-47.8 106.8-106.8V394.5c0-59-47.8-106.9-106.8-106.9zM351.7 448.2c0-29.5 23.9-53.5 53.5-53.5s53.5 23.9 53.5 53.5-23.9 53.5-53.5 53.5-53.5-23.9-53.5-53.5zm157.9 267.1c-67.8 0-123.8-47.5-132.3-109h264.6c-8.6 61.5-64.5 109-132.3 109zm110-213.7c-29.5 0-53.5-23.9-53.5-53.5s23.9-53.5 53.5-53.5 53.5 23.9 53.5 53.5-23.9 53.5-53.5 53.5zM867.2 644.5V453.1h26.5c19.4 0 35.1 15.7 35.1 35.1v121.1c0 19.4-15.7 35.1-35.1 35.1h-26.5zM95.2 609.4V488.2c0-19.4 15.7-35.1 35.1-35.1h26.5v191.3h-26.5c-19.4 0-35.1-15.7-35.1-35.1zM561.5 149.6c0 23.4-15.6 43.3-36.9 49.7v44.9h-30v-44.9c-21.4-6.5-36.9-26.3-36.9-49.7 0-28.6 23.3-51.9 51.9-51.9s51.9 23.3 51.9 51.9z"></path>
-            </svg>`;
-
-            const messageContent = `${botAvatar}<div class="message-text">🔄 <strong>New document loaded!</strong><br><br>✅ Document: <strong>"${docData.fileName}"</strong><br><br>📊 <strong>Quick Overview:</strong><br>- Document Type: ${analysis.documentType}<br>- Risk Level: ${analysis.riskLevel} (${analysis.overallRiskScore}/100)<br>- Main Recommendation: ${analysis.finalVerdict?.recommendation}<br><br>💬 Ask me anything about this document!</div>`;
-
-            const messageDiv = document.createElement('div');
-            messageDiv.className = 'message bot-message';
-            messageDiv.innerHTML = messageContent;
-            chatBody.appendChild(messageDiv);
-            chatBody.scrollTo({ top: chatBody.scrollHeight, behavior: "smooth" });
-
-          } catch (error) {
-            console.error('Error loading document from session:', error);
-          }
-        }
+    if (resolved) {
+      const fileName = resolved.metadata?.fileName || currentAnalysis?.documentName || 'Uploaded Document';
+      const normalized = {
+        fileName,
+        documentType: resolved.documentType || 'Legal Document',
+        riskLevel: resolved.riskLevel || 'Medium',
+        overallRiskScore: resolved.overallRiskScore ?? 50,
+        summary: resolved.summary || '',
+        parties: resolved.parties || [],
+        mainConcerns: resolved.finalVerdict?.mainConcerns || []
       };
 
-      if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
-        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-        recognition = new SpeechRecognition();
-        recognition.continuous = false;
-        recognition.interimResults = true;
-        recognition.lang = 'en-US';
+      setDocContext(normalized);
 
-        recognition.onresult = (event) => {
-          const transcript = Array.from(event.results)
-            .map(result => result[0])
-            .map(result => result.transcript)
-            .join('');
-          messageInput.value = transcript;
-        };
-
-        recognition.onerror = (event) => {
-          console.error('Speech recognition error:', event.error);
-          isRecording = false;
-          voiceInputBtn?.classList.remove('recording');
-        };
-
-        recognition.onend = () => {
-          isRecording = false;
-          voiceInputBtn?.classList.remove('recording');
-        };
-      }
-
-      const speakText = (text, button) => {
-        if ('speechSynthesis' in window) {
-          if (currentlySpeakingRef.current === button) {
-            window.speechSynthesis.cancel();
-            button.classList.remove('speaking');
-            currentlySpeakingRef.current = null;
-            return;
-          }
-
-          window.speechSynthesis.cancel();
-          if (currentlySpeakingRef.current) {
-            currentlySpeakingRef.current.classList.remove('speaking');
-          }
-
-          let cleanText = text
-            .replace(/<br\s*\/?>/gi, '. ')
-            .replace(/<strong>/gi, '')
-            .replace(/<\/strong>/gi, '')
-            .replace(/<em>/gi, '')
-            .replace(/<\/em>/gi, '')
-            .replace(/<[^>]*>/g, '')
-            .replace(/&lt;/gi, '')
-            .replace(/&gt;/gi, '')
-            .replace(/&amp;/gi, 'and')
-            .replace(/&quot;/gi, '')
-            .replace(/&#39;/gi, '')
-            .replace(/&nbsp;/gi, ' ')
-            .replace(/[📄📊💡ℹ️⚠️✅❌📌🎯💬🔍✨🎉🔥🔄]/g, '')
-            .replace(/\*\*\*(.*?)\*\*\*/g, '$1')
-            .replace(/\*\*(.*?)\*\*/g, '$1')
-            .replace(/\*(.*?)\*/g, '$1')
-            .replace(/\*/g, '')
-            .replace(/\s+/g, ' ')
-            .replace(/\.\s*\./g, '.')
-            .trim();
-
-          const utterance = new SpeechSynthesisUtterance(cleanText);
-          utterance.rate = 0.95;
-          utterance.pitch = 1.1;
-          utterance.volume = 0.9;
-
-          const voices = window.speechSynthesis.getVoices();
-          const femaleVoice = voices.find(voice =>
-            (voice.name.includes('Female') || voice.name.includes('Samantha') ||
-              voice.name.includes('Victoria') || voice.name.includes('Karen') ||
-              voice.name.includes('Google US English Female')) &&
-            voice.lang.includes('en')
-          );
-
-          if (femaleVoice) {
-            utterance.voice = femaleVoice;
-          }
-
-          button.classList.add('speaking');
-          currentlySpeakingRef.current = button;
-
-          utterance.onend = () => {
-            button.classList.remove('speaking');
-            currentlySpeakingRef.current = null;
-          };
-
-          window.speechSynthesis.speak(utterance);
-        }
-      };
-
-      const createMessageElement = (content, ...classes) => {
-        const div = document.createElement("div");
-        div.classList.add("message", ...classes);
-        div.innerHTML = content;
-        return div;
-      };
-
-      const addMessageActions = (messageDiv, text) => {
-        const messageText = messageDiv.querySelector('.message-text');
-        
-        const speakBtn = document.createElement('button');
-        speakBtn.className = 'speak-button';
-        speakBtn.innerHTML = '<span class="material-symbols-outlined">volume_up</span>';
-        speakBtn.title = 'Read aloud';
-        speakBtn.onclick = () => speakText(text, speakBtn);
-        
-        messageText.appendChild(speakBtn);
-        
-        const actionsWrapper = document.createElement('div');
-        actionsWrapper.className = 'message-actions-wrapper';
-        
-        const actionsContainer = document.createElement('div');
-        actionsContainer.className = 'message-actions';
-        
-        const copyBtn = document.createElement('button');
-        copyBtn.className = 'action-button';
-        copyBtn.innerHTML = '<span class="material-symbols-outlined">content_copy</span>';
-        copyBtn.title = 'Copy response';
-        copyBtn.onclick = () => {
-          let textToCopy = text
-            .replace(/<[^>]*>/g, '')
-            .replace(/&lt;/gi, '')
-            .replace(/&gt;/gi, '')
-            .replace(/&amp;/gi, 'and')
-            .replace(/\*/g, '')
-            .trim();
-          
-          navigator.clipboard.writeText(textToCopy).then(() => {
-            copyBtn.innerHTML = '<span class="material-symbols-outlined">check</span>';
-            setTimeout(() => {
-              copyBtn.innerHTML = '<span class="material-symbols-outlined">content_copy</span>';
-            }, 2000);
-          });
-        };
-        
-        const retryBtn = document.createElement('button');
-        retryBtn.className = 'action-button';
-        retryBtn.innerHTML = '<span class="material-symbols-outlined">refresh</span>';
-        retryBtn.title = 'Regenerate response';
-        retryBtn.onclick = () => {
-          const messages = chatBody.querySelectorAll('.user-message');
-          if (messages.length > 0) {
-            const lastUserMsg = messages[messages.length - 1];
-            const userText = lastUserMsg.querySelector('.message-text')?.innerText;
-            if (userText) {
-              messageInput.value = userText;
-              sendMessageButton.click();
-            }
-          }
-        };
-        
-        actionsContainer.appendChild(copyBtn);
-        actionsContainer.appendChild(retryBtn);
-        actionsWrapper.appendChild(actionsContainer);
-        
-        messageDiv.parentNode.insertBefore(actionsWrapper, messageDiv.nextSibling);
-      };
-
-      const analyzeDocument = async (file) => {
-        try {
-          setIsAnalyzing(true);
-
-          const formData = new FormData();
-          formData.append('file', file);
-
-          const response = await fetch('/api/document-process', {
-            method: 'POST',
-            body: formData,
-          });
-
-          const data = await response.json();
-
-          if (data.success && data.analysis) {
-            setDocumentAnalysis(data.analysis);
-            documentAnalysisRef.current = data.analysis;
-            
-            sessionStorage.setItem('documentAnalysis', JSON.stringify(data.analysis));
-            sessionStorage.setItem('uploadedDocument', JSON.stringify({
-              fileName: file.name,
-              fileSize: file.size,
-              uploadedAt: new Date().toISOString()
-            }));
-            
-            return data.analysis;
-          } else {
-            throw new Error(data.error || 'Analysis failed');
-          }
-        } catch (error) {
-          console.error('Document analysis error:', error);
-          throw error;
-        } finally {
-          setIsAnalyzing(false);
-        }
-      };
-
-      const generateBotResponse = async (incomingMessageDiv) => {
-        const messageElement = incomingMessageDiv.querySelector(".message-text");
-
-        try {
-          // Prepare document context if available
-          let documentContext = null;
-          if (documentAnalysisRef.current) {
-            const analysis = documentAnalysisRef.current;
-            documentContext = {
-              fileName: analysis.metadata?.fileName || 'Unknown',
-              documentType: analysis.documentType,
-              riskLevel: analysis.riskLevel,
-              overallRiskScore: analysis.overallRiskScore,
-              summary: analysis.summary,
-              parties: analysis.parties,
-              mainConcerns: analysis.finalVerdict?.mainConcerns
-            };
-          }
-
-          // Prepare conversation history (last 10 messages)
-          const recentHistory = conversationHistoryRef.current.slice(-10);
-
-          // Call our API route
-          const response = await fetch('/api/chatbot', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              message: userData.message,
-              conversationHistory: recentHistory,
-              documentContext: documentContext
-            })
-          });
-
-          const data = await response.json();
-
-          if (!response.ok) {
-            throw new Error(data.error || 'Failed to get response');
-          }
-
-          let apiResponseText = data.response || "I couldn't generate a response. Please try again.";
-
-          // Save to conversation history
-                    conversationHistoryRef.current.push({
-            type: 'user',
-            text: userData.message
-          });
-
-          conversationHistoryRef.current.push({
+      if (lastLoadedDocRef.current !== fileName) {
+        lastLoadedDocRef.current = fileName;
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `doc-${Date.now()}`,
             type: 'bot',
-            text: apiResponseText
-          });
-
-          // Keep only last 20 messages
-          if (conversationHistoryRef.current.length > 20) {
-            conversationHistoryRef.current = conversationHistoryRef.current.slice(-20);
+            text: `Document loaded: "${fileName}" (${normalized.documentType} • Risk: ${normalized.riskLevel} ${normalized.overallRiskScore}/100). Ask me anything about this contract!`
           }
-
-          // UPDATE ANALYSIS CONTEXT WITH CHAT HISTORY
-          if (currentAnalysis) {
-            const updatedChatHistory = conversationHistoryRef.current.map(msg => ({
-              role: msg.type === 'user' ? 'user' : 'assistant',
-              content: msg.text
-            }));
-            
-            saveAnalysis({
-              ...currentAnalysis,
-              chatHistory: updatedChatHistory
-            });
-          }
-
-          const plainTextForSpeech = apiResponseText.trim();
-
-          // Format response with markdown
-          let formattedHTML = apiResponseText
-            .replace(/\*\*\*(.*?)\*\*\*/g, '<strong><em>$1</em></strong>')
-            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-            .replace(/\*(.*?)\*/g, '<em>$1</em>')
-            .replace(/\*/g, '')
-            .replace(/\n\n/g, '<br><br>')
-            .replace(/\n/g, '<br>');
-
-          messageElement.innerHTML = formattedHTML.trim();
-
-          addMessageActions(incomingMessageDiv, plainTextForSpeech);
-
-        } catch (error) {
-          console.error("Bot error:", error);
-          
-          if (error.message?.includes('429')) {
-            messageElement.innerText = "I'm getting too many requests right now. Please wait a moment and try again.";
-          } else {
-            messageElement.innerText = "Sorry, I encountered an error. Please try again or check your internet connection.";
-          }
-        }
-
-        incomingMessageDiv.classList.remove("thinking");
-        setTimeout(() => {
-          chatBody.scrollTo({ top: chatBody.scrollHeight, behavior: "smooth" });
-        }, 100);
-      };
-
-      const handleOutgoingMessage = (e) => {
-        e.preventDefault();
-        userData.message = messageInput.value.trim();
-        if (!userData.message && !userData.file.data) return;
-
-        window.speechSynthesis.cancel();
-        if (currentlySpeakingRef.current) {
-          currentlySpeakingRef.current.classList.remove('speaking');
-          currentlySpeakingRef.current = null;
-        }
-
-        messageInput.value = "";
-        messageInput.style.height = "40px";
-        const messageContent = `
-          <div class="message-text">${userData.message}</div>
-          ${userData.file.data ? `<img src="data:${userData.file.mime_type};base64,${userData.file.data}" class="attachment" />` : ""}
-        `;
-
-        const outgoingMessageDiv = createMessageElement(messageContent, "user-message");
-        chatBody.appendChild(outgoingMessageDiv);
-        chatBody.scrollTo({ top: chatBody.scrollHeight, behavior: "smooth" });
-
-        setTimeout(() => {
-          const botAvatar = `<svg class="bot-avatar" xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 1024 1024">
-            <path d="M738.3 287.6H285.7c-59 0-106.8 47.8-106.8 106.8v303.1c0 59 47.8 106.8 106.8 106.8h81.5v111.1c0 .7.8 1.1 1.4.7l166.9-110.6 41.8-.8h117.4l43.6-.4c59 0 106.8-47.8 106.8-106.8V394.5c0-59-47.8-106.9-106.8-106.9zM351.7 448.2c0-29.5 23.9-53.5 53.5-53.5s53.5 23.9 53.5 53.5-23.9 53.5-53.5 53.5-53.5-23.9-53.5-53.5zm157.9 267.1c-67.8 0-123.8-47.5-132.3-109h264.6c-8.6 61.5-64.5 109-132.3 109zm110-213.7c-29.5 0-53.5-23.9-53.5-53.5s23.9-53.5 53.5-53.5 53.5 23.9 53.5 53.5-23.9 53.5-53.5 53.5zM867.2 644.5V453.1h26.5c19.4 0 35.1 15.7 35.1 35.1v121.1c0 19.4-15.7 35.1-35.1 35.1h-26.5zM95.2 609.4V488.2c0-19.4 15.7-35.1 35.1-35.1h26.5v191.3h-26.5c-19.4 0-35.1-15.7-35.1-35.1zM561.5 149.6c0 23.4-15.6 43.3-36.9 49.7v44.9h-30v-44.9c-21.4-6.5-36.9-26.3-36.9-49.7 0-28.6 23.3-51.9 51.9-51.9s51.9 23.3 51.9 51.9z"></path>
-          </svg>`;
-          const messageContent = `
-            ${botAvatar}
-            <div class="message-text">
-              <div class="thinking-indicator"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
-            </div>`;
-          const incomingMessageDiv = createMessageElement(messageContent, "bot-message", "thinking");
-          chatBody.appendChild(incomingMessageDiv);
-          chatBody.scrollTo({ top: chatBody.scrollHeight, behavior: "smooth" });
-          
-          generateBotResponse(incomingMessageDiv);
-        }, 600);
-      };
-
-      voiceInputBtn?.addEventListener("click", () => {
-        if (!recognition) {
-          alert("Speech recognition is not supported in your browser.");
-          return;
-        }
-
-        if (isRecording) {
-          recognition.stop();
-          isRecording = false;
-          voiceInputBtn.classList.remove('recording');
-        } else {
-          recognition.start();
-          isRecording = true;
-          voiceInputBtn.classList.add('recording');
-        }
-      });
-
-      messageInput?.addEventListener("keydown", (e) => {
-        const userMessage = e.target.value.trim();
-        if (e.key === "Enter" && !e.shiftKey && userMessage) {
-          e.preventDefault();
-          handleOutgoingMessage(e);
-        }
-      });
-
-      // Auto-grow textarea
-      messageInput?.addEventListener("input", (e) => {
-        e.target.style.height = "40px";
-        e.target.style.height = e.target.scrollHeight + "px";
-      });
-
-      sendMessageButton?.addEventListener("click", handleOutgoingMessage);
-
-      const fileUploadBtn = document.querySelector("#file-upload");
-      if (fileUploadBtn) {
-        fileUploadBtn.addEventListener("click", (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-
-          if (isProcessingFileRef.current) {
-            console.log('File processing already in progress');
-            return;
-          }
-
-          if (fileInput) {
-            fileInput.value = "";
-            fileInput.click();
-          }
-        });
+        ]);
       }
+    }
+  }, [currentAnalysis]);
 
-      fileInput?.addEventListener("change", async (e) => {
-        const file = fileInput.files[0];
-        if (!file || isProcessingFileRef.current) return;
+  // Auto-scroll to newest message
+  useEffect(() => {
+    if (isOpen) {
+      chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [messages, isOpen, isSending]);
 
-        isProcessingFileRef.current = true;
-
-        try {
-          console.log(`Processing file: ${file.name}`);
-
-          setUploadedDocument(file);
-          conversationHistoryRef.current = [];
-          lastCheckedFileName = file.name;
-
-          const messageInput = document.querySelector('.message-input');
-          const sendButton = document.querySelector('#send-message');
-          if (messageInput) messageInput.disabled = true;
-          if (sendButton) sendButton.disabled = true;
-
-          const uploadingMessage = `Uploading "${file.name}"...`;
-          const botAvatar = `<svg class="bot-avatar" xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 1024 1024">
-            <path d="M738.3 287.6H285.7c-59 0-106.8 47.8-106.8 106.8v303.1c0 59 47.8 106.8 106.8 106.8h81.5v111.1c0 .7.8 1.1 1.4.7l166.9-110.6 41.8-.8h117.4l43.6-.4c59 0 106.8-47.8 106.8-106.8V394.5c0-59-47.8-106.9-106.8-106.9zM351.7 448.2c0-29.5 23.9-53.5 53.5-53.5s53.5 23.9 53.5 53.5-23.9 53.5-53.5 53.5-53.5-23.9-53.5-53.5zm157.9 267.1c-67.8 0-123.8-47.5-132.3-109h264.6c-8.6 61.5-64.5 109-132.3 109zm110-213.7c-29.5 0-53.5-23.9-53.5-53.5s23.9-53.5 53.5-53.5 53.5 23.9 53.5 53.5-23.9 53.5-53.5 53.5zM867.2 644.5V453.1h26.5c19.4 0 35.1 15.7 35.1 35.1v121.1c0 19.4-15.7 35.1-35.1 35.1h-26.5zM95.2 609.4V488.2c0-19.4 15.7-35.1 35.1-35.1h26.5v191.3h-26.5c-19.4 0-35.1-15.7-35.1-35.1zM561.5 149.6c0 23.4-15.6 43.3-36.9 49.7v44.9h-30v-44.9c-21.4-6.5-36.9-26.3-36.9-49.7 0-28.6 23.3-51.9 51.9-51.9s51.9 23.3 51.9 51.9z"></path>
-          </svg>`;
-          const uploadingContent = `
-            ${botAvatar}
-            <div class="message-text">
-              📤 ${uploadingMessage}
-            </div>`;
-          const uploadingDiv = createMessageElement(uploadingContent, "bot-message");
-          chatBody.appendChild(uploadingDiv);
-          chatBody.scrollTo({ top: chatBody.scrollHeight, behavior: "smooth" });
-
-          try {
-            const analysis = await analyzeDocument(file);
-
-            uploadingDiv.remove();
-
-            const successMessage = `✅ Document "${file.name}" analyzed successfully!
-
-📊 <strong>Analysis Summary:</strong>
-- <strong>Document Type:</strong> ${analysis.documentType}
-- <strong>Risk Level:</strong> ${analysis.riskLevel} (${analysis.overallRiskScore}/100)
-- <strong>Key Parties:</strong> ${analysis.parties?.join(', ') || 'Not specified'}
-- <strong>Main Concerns:</strong> ${analysis.finalVerdict?.mainConcerns?.length || 0} issues found
-- <strong>Recommendation:</strong> ${analysis.finalVerdict?.recommendation}
-
-You can now ask me any questions about this document!`;
-
-            const successContent = `
-              ${botAvatar}
-              <div class="message-text">
-                ${successMessage.replace(/\n/g, '<br>')}
-              </div>`;
-            const successDiv = createMessageElement(successContent, "bot-message");
-            chatBody.appendChild(successDiv);
-            chatBody.scrollTo({ top: chatBody.scrollHeight, behavior: "smooth" });
-
-            const messageInput = document.querySelector('.message-input');
-            const sendButton = document.querySelector('#send-message');
-            if (messageInput) messageInput.disabled = false;
-            if (sendButton) sendButton.disabled = false;
-
-          } catch (analysisError) {
-            uploadingDiv.remove();
-
-            const errorContent = `
-              ${botAvatar}
-              <div class="message-text">
-                ❌ Sorry, I couldn't analyze the document "${file.name}". ${analysisError.message || 'Please try again or upload a different document.'}
-              </div>`;
-            const errorDiv = createMessageElement(errorContent, "bot-message");
-            chatBody.appendChild(errorDiv);
-            chatBody.scrollTo({ top: chatBody.scrollHeight, behavior: "smooth" });
-
-            setUploadedDocument(null);
-            setDocumentAnalysis(null);
-            documentAnalysisRef.current = null;
-
-            const messageInput = document.querySelector('.message-input');
-            const sendButton = document.querySelector('#send-message');
-            if (messageInput) messageInput.disabled = false;
-            if (sendButton) sendButton.disabled = false;
-          }
-
-        } finally {
-          fileInput.value = "";
-          isProcessingFileRef.current = false;
-        }
-      });
-
-      fileCancelButton?.addEventListener("click", () => {
-        userData.file = {};
-        fileUploadWrapper.classList.remove("active");
-        const img = fileUploadWrapper.querySelector("img");
-        if (img) img.src = "";
-      });
-
-      if (window.EmojiMart && emojiPickerBtn) {
-        const picker = new window.EmojiMart.Picker({
-          theme: "light",
-          skinTonePosition: "none",
-          previewPosition: "none",
-          onEmojiSelect: (emoji) => {
-            const { selectionStart: start, selectionEnd: end } = messageInput;
-            messageInput.setRangeText(emoji.native, start, end, "end");
-            messageInput.focus();
-          }
-        });
-        document.querySelector(".chat-form")?.appendChild(picker);
-
-        emojiPickerBtn.addEventListener("click", () => {
-          document.body.classList.toggle("show-emoji-picker");
-        });
-      }
-
-      chatbotToggler.addEventListener("click", () => {
-        console.log('Toggler clicked!');
-        document.body.classList.toggle("show-chatbot");
-        setShowWelcome(false);
-        
-        setTimeout(() => {
-          checkForMainPageDocument();
-          
-          const documentCheckInterval = setInterval(() => {
-            if (document.body.classList.contains('show-chatbot')) {
-              checkForMainPageDocument();
-            }
-          }, 2000);
-          
-          window.chatbotDocumentInterval = documentCheckInterval;
-        }, 300);
-      });
-
-      closeChatbot?.addEventListener("click", () => {
-        console.log('Close button clicked!');
-        document.body.classList.remove("show-chatbot");
-        window.speechSynthesis.cancel(); 
-        if (currentlySpeakingRef.current) {
-          currentlySpeakingRef.current.classList.remove('speaking');
-          currentlySpeakingRef.current = null;
-        }
-        
-        if (window.chatbotDocumentInterval) {
-          clearInterval(window.chatbotDocumentInterval);
-        }
-      });
-
-      const clearChatBtn = document.querySelector("#clear-chat");
-      if (clearChatBtn) {
-        clearChatBtn.addEventListener("click", () => {
-          if (confirm('🗑️ Clear all chat messages?\n\n(Your document will remain loaded)')) {
-            conversationHistoryRef.current = [];
-            const chatBody = document.querySelector('.chat-body');
-            const messages = chatBody.querySelectorAll('.message');
-            messages.forEach((msg, index) => {
-              if (index > 0) msg.remove();
-            });
-            
-            const botAvatar = `<svg class="bot-avatar" xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 1024 1024">
-              <path d="M738.3 287.6H285.7c-59 0-106.8 47.8-106.8 106.8v303.1c0 59 47.8 106.8 106.8 106.8h81.5v111.1c0 .7.8 1.1 1.4.7l166.9-110.6 41.8-.8h117.4l43.6-.4c59 0 106.8-47.8 106.8-106.8V394.5c0-59-47.8-106.9-106.8-106.9zM351.7 448.2c0-29.5 23.9-53.5 53.5-53.5s53.5 23.9 53.5 53.5-23.9 53.5-53.5 53.5-53.5-23.9-53.5-53.5zm157.9 267.1c-67.8 0-123.8-47.5-132.3-109h264.6c-8.6 61.5-64.5 109-132.3 109zm110-213.7c-29.5 0-53.5-23.9-53.5-53.5s23.9-53.5 53.5-53.5 53.5 23.9 53.5 53.5-23.9 53.5-53.5 53.5zM867.2 644.5V453.1h26.5c19.4 0 35.1 15.7 35.1 35.1v121.1c0 19.4-15.7 35.1-35.1 35.1h-26.5zM95.2 609.4V488.2c0-19.4 15.7-35.1 35.1-35.1h26.5v191.3h-26.5c-19.4 0-35.1-15.7-35.1-35.1zM561.5 149.6c0 23.4-15.6 43.3-36.9 49.7v44.9h-30v-44.9c-21.4-6.5-36.9-26.3-36.9-49.7 0-28.6 23.3-51.9 51.9-51.9s51.9 23.3 51.9 51.9z"></path>
-            </svg>`;
-            
-            const clearMsg = `${botAvatar}<div class="message-text">✨ Chat cleared! You can start a fresh conversation.${documentAnalysisRef.current ? '<br><br>📄 Your document is still loaded and ready for questions.' : ''}</div>`;
-            const msgDiv = document.createElement('div');
-            msgDiv.className = 'message bot-message';
-            msgDiv.innerHTML = clearMsg;
-            chatBody.appendChild(msgDiv);
-            chatBody.scrollTo({ top: chatBody.scrollHeight, behavior: "smooth" });
-          }
-        });
-      }
-
-      console.log('Chatbot initialized successfully!');
-      setIsLoaded(true);
-    };
-
-    setTimeout(() => {
-      if (!isLoaded) {
-        initializeChatbot();
-      }
-    }, 2000);
-
+  // Cleanup speech on unmount
+  useEffect(() => {
     return () => {
-      clearTimeout(welcomeTimer);
-      document.removeEventListener('click', handleClickOutside);
-      if (document.body.contains(emojiScript)) {
-        document.body.removeChild(emojiScript);
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
       }
-      window.speechSynthesis.cancel();
-      
-      if (window.chatbotDocumentInterval) {
-        clearInterval(window.chatbotDocumentInterval);
-      }
+      recognitionRef.current?.stop();
     };
-  }, [isLoaded]);
+  }, []);
+
+  const handleSend = async (e) => {
+    e?.preventDefault();
+    const trimmed = input.trim();
+    if (!trimmed || isSending) return;
+
+    const userMsg = { id: `u-${Date.now()}`, type: 'user', text: trimmed };
+    const updatedHistory = [...messages, userMsg];
+    setMessages(updatedHistory);
+    setInput('');
+    setIsSending(true);
+
+    try {
+      const response = await fetch('/api/chatbot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: trimmed,
+          conversationHistory: updatedHistory.slice(-10).map((m) => ({
+            type: m.type,
+            text: m.text
+          })),
+          documentContext: docContext
+        })
+      });
+
+      const data = await response.json();
+      const replyText =
+        data.response ||
+        (data.success ? 'No response received.' : `Error: ${data.error || 'Could not reach Lexi AI.'}`);
+
+      setMessages((prev) => [
+        ...prev,
+        { id: `b-${Date.now()}`, type: 'bot', text: replyText }
+      ]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `err-${Date.now()}`,
+          type: 'bot',
+          text: 'Could not reach the chatbot service. Please check your connection and GEMINI_API_KEY.'
+        }
+      ]);
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  const handleFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file || isUploading) return;
+    e.target.value = '';
+
+    setIsUploading(true);
+    setMessages((prev) => [
+      ...prev,
+      { id: `up-${Date.now()}`, type: 'user', text: `Uploaded "${file.name}" for analysis` }
+    ]);
+
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const res = await fetch('/api/document-process', {
+        method: 'POST',
+        body: formData
+      });
+      const data = await res.json();
+
+      if (data.success && data.analysis) {
+        if (typeof window !== 'undefined') {
+          sessionStorage.setItem('documentAnalysis', JSON.stringify(data.analysis));
+          sessionStorage.setItem(
+            'uploadedDocument',
+            JSON.stringify({ fileName: file.name, fileSize: file.size })
+          );
+        }
+
+        lastLoadedDocRef.current = file.name;
+        saveAnalysis({
+          documentName: file.name,
+          analysisResults: data.analysis,
+          riskScore: data.analysis.overallRiskScore,
+          summary: data.analysis.summary
+        });
+
+        setDocContext({
+          fileName: file.name,
+          documentType: data.analysis.documentType || 'Legal Document',
+          riskLevel: data.analysis.riskLevel || 'Medium',
+          overallRiskScore: data.analysis.overallRiskScore ?? 50,
+          summary: data.analysis.summary || '',
+          parties: data.analysis.parties || [],
+          mainConcerns: data.analysis.finalVerdict?.mainConcerns || []
+        });
+
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `b-${Date.now()}`,
+            type: 'bot',
+            text: `Analyzed "${file.name}" (${data.analysis.documentType || 'Document'} • Risk: ${data.analysis.riskLevel} ${data.analysis.overallRiskScore}/100).\n\n${data.analysis.summary || 'Ask me any questions about this document!'}`
+          }
+        ]);
+      } else {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `err-${Date.now()}`,
+            type: 'bot',
+            text: data.error || 'Failed to analyze this file. Make sure GEMINI_API_KEY is configured.'
+          }
+        ]);
+      }
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `err-${Date.now()}`,
+          type: 'bot',
+          text: 'Upload failed. Please try again.'
+        }
+      ]);
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const toggleVoiceInput = () => {
+    if (typeof window === 'undefined') return;
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      alert('Voice input is not supported in this browser.');
+      return;
+    }
+
+    if (isRecording) {
+      recognitionRef.current?.stop();
+      setIsRecording(false);
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.lang = 'en-US';
+
+    recognition.onresult = (event) => {
+      const transcript = Array.from(event.results)
+        .map((r) => r[0].transcript)
+        .join('');
+      setInput(transcript);
+    };
+    recognition.onerror = () => setIsRecording(false);
+    recognition.onend = () => setIsRecording(false);
+
+    recognitionRef.current = recognition;
+    recognition.start();
+    setIsRecording(true);
+  };
+
+  const handleSpeak = (id, text) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    if (speakingId === id) {
+      window.speechSynthesis.cancel();
+      setSpeakingId(null);
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = 0.98;
+    utterance.onend = () => setSpeakingId(null);
+    utterance.onerror = () => setSpeakingId(null);
+    setSpeakingId(id);
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const handleCopy = async (id, text) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 1800);
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
+
+  const handleClear = () => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeakingId(null);
+    setMessages([
+      {
+        ...INITIAL_MESSAGE,
+        text: docContext
+          ? `Chat cleared. "${docContext.fileName}" is still loaded—ask me anything about it!`
+          : INITIAL_MESSAGE.text
+      }
+    ]);
+  };
 
   return (
-    <>
-      <div className={`welcome-popup ${showWelcome ? 'show' : ''}`}>
-        <p>Hi! 👋 I can help you analyze your legal documents. Click here to start.</p>
-      </div>
-
-      <button id="chatbot-toggler" aria-label="Toggle chatbot">
-        <span className="material-symbols-outlined">mode_comment</span>
-        <span className="material-symbols-outlined">close</span>
-      </button>
-
-      <div className="chatbot-popup">
-        <div className="chat-header">
-          <div className="header-info">
-            <svg className="chatbot-logo" xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 1024 1024">
-              <path d="M738.3 287.6H285.7c-59 0-106.8 47.8-106.8 106.8v303.1c0 59 47.8 106.8 106.8 106.8h81.5v111.1c0 .7.8 1.1 1.4.7l166.9-110.6 41.8-.8h117.4l43.6-.4c59 0 106.8-47.8 106.8-106.8V394.5c0-59-47.8-106.9-106.8-106.9zM351.7 448.2c0-29.5 23.9-53.5 53.5-53.5s53.5 23.9 53.5 53.5-23.9 53.5-53.5 53.5-53.5-23.9-53.5-53.5zm157.9 267.1c-67.8 0-123.8-47.5-132.3-109h264.6c-8.6 61.5-64.5 109-132.3 109zm110-213.7c-29.5 0-53.5-23.9-53.5-53.5s23.9-53.5 53.5-53.5 53.5 23.9 53.5 53.5-23.9 53.5-53.5 53.5zM867.2 644.5V453.1h26.5c19.4 0 35.1 15.7 35.1 35.1v121.1c0 19.4-15.7 35.1-35.1 35.1h-26.5zM95.2 609.4V488.2c0-19.4 15.7-35.1 35.1-35.1h26.5v191.3h-26.5c-19.4 0-35.1-15.7-35.1-35.1zM561.5 149.6c0 23.4-15.6 43.3-36.9 49.7v44.9h-30v-44.9c-21.4-6.5-36.9-26.3-36.9-49.7 0-28.6 23.3-51.9 51.9-51.9s51.9 23.3 51.9 51.9z"></path>
-            </svg>
-            <h2 className="logo-text">Ask Lexi</h2>
-          </div>
-          <button type="button" id="clear-chat" title="🗑️ Clear Chat History (Keep Document)" aria-label="Clear chat messages">
-            <span className="material-symbols-outlined">refresh</span>
-          </button>
-          <button type="button" id="close-chatbot" aria-label="Close chatbot">
-            <span className="material-symbols-outlined">close</span>
-          </button>
-        </div>
-
-        {uploadedDocument && (
-          <div className="document-status">
-            <span className="material-symbols-outlined">description</span>
-            <span>{uploadedDocument.name}</span>
-            {isAnalyzing && <span className="analyzing-indicator"> (Analyzing...)</span>}
-          </div>
+    <div
+      className="fixed bottom-6 right-6 z-[1100]"
+      style={{ fontFamily: 'var(--font-sans), system-ui, sans-serif' }}
+    >
+      {/* Welcome Hint */}
+      <AnimatePresence>
+        {showWelcome && !isOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            onClick={() => {
+              setShowWelcome(false);
+              setIsOpen(true);
+            }}
+            className="cursor-pointer mb-3 mr-1 max-w-[260px] ml-auto rounded-2xl bg-[#045A38] text-[#F9EBD7] px-4 py-3 text-xs leading-relaxed shadow-xl"
+          >
+            Ask Lexi about any clause, risk, or legal term.
+          </motion.div>
         )}
+      </AnimatePresence>
 
-        <div className="chat-body">
-          <div className="message bot-message">
-            <svg className="bot-avatar" xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 1024 1024">
-              <path d="M738.3 287.6H285.7c-59 0-106.8 47.8-106.8 106.8v303.1c0 59 47.8 106.8 106.8 106.8h81.5v111.1c0 .7.8 1.1 1.4.7l166.9-110.6 41.8-.8h117.4l43.6-.4c59 0 106.8-47.8 106.8-106.8V394.5c0-59-47.8-106.9-106.8-106.9zM351.7 448.2c0-29.5 23.9-53.5 53.5-53.5s53.5 23.9 53.5 53.5-23.9 53.5-53.5 53.5-53.5-23.9-53.5-53.5zm157.9 267.1c-67.8 0-123.8-47.5-132.3-109h264.6c-8.6 61.5-64.5 109-132.3 109zm110-213.7c-29.5 0-53.5-23.9-53.5-53.5s23.9-53.5 53.5-53.5 53.5 23.9 53.5 53.5-23.9 53.5-53.5 53.5zM867.2 644.5V453.1h26.5c19.4 0 35.1 15.7 35.1 35.1v121.1c0 19.4-15.7 35.1-35.1 35.1h-26.5zM95.2 609.4V488.2c0-19.4 15.7-35.1 35.1-35.1h26.5v191.3h-26.5c-19.4 0-35.1-15.7-35.1-35.1zM561.5 149.6c0 23.4-15.6 43.3-36.9 49.7v44.9h-30v-44.9c-21.4-6.5-36.9-26.3-36.9-49.7 0-28.6 23.3-51.9 51.9-51.9s51.9 23.3 51.9 51.9z"></path>
-            </svg>
-            <div className="message-text">
-              Hello! I'm your Lexi Assistant. I can help you analyze legal documents and answer questions about them.
-              <br /><br />
-              📎 Upload a document using the paperclip icon below to get started!
-            </div>
-          </div>
-        </div>
+      {/* Chat Window */}
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: 16, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 16, scale: 0.96 }}
+            transition={{ duration: 0.2 }}
+            className="mb-4 w-[calc(100vw-2rem)] sm:w-[400px] h-[540px] max-h-[78vh] rounded-3xl bg-[#F9EBD7] text-[#045A38] border border-[#045A38]/15 shadow-2xl flex flex-col overflow-hidden"
+          >
+            {/* Header */}
+            <div className="bg-[#045A38] text-[#F9EBD7] px-5 py-4 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#E34222]" />
+                <div>
+                  <h2
+                    className="text-xl leading-none"
+                    style={{ fontFamily: 'var(--font-serif), Georgia, serif' }}
+                  >
+                    Ask Lexi
+                  </h2>
+                  <p className="text-[11px] text-[#F9EBD7]/70 mt-0.5">AI Legal Assistant</p>
+                </div>
+              </div>
 
-        <div className="chat-footer">
-          <form className="chat-form">
-            <textarea
-              className="message-input"
-              placeholder={documentAnalysis ? "Got a query? Ask it here..." : "Upload a document first..."}
-              required
-              rows="1"
-            ></textarea>
-            <div className="chat-controls">
-              <div className="file-upload-wrapper">
-                <button type="button" id="file-upload" aria-label="Upload file">
-                  <span className="material-symbols-outlined">attach_file</span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleClear}
+                  title="Clear chat"
+                  className="p-2 rounded-full hover:bg-[#F9EBD7]/12 transition-colors"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  </svg>
                 </button>
-                <input type="file" id="file-input" accept="image/*,.pdf,.txt,.doc,.docx" hidden />
-                <img src="" alt="File preview" />
-                <button type="button" id="file-cancel" aria-label="Cancel file">
-                  <span className="material-symbols-outlined">close</span>
+                <button
+                  type="button"
+                  onClick={() => setIsOpen(false)}
+                  aria-label="Close chatbot"
+                  className="p-2 rounded-full hover:bg-[#E34222] transition-colors"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
                 </button>
               </div>
-              <button type="button" id="emoji-picker" aria-label="Choose emoji">
-                <span className="material-symbols-outlined">sentiment_satisfied</span>
-              </button>
-              <button type="button" id="voice-input" aria-label="Voice input">
-                <span className="material-symbols-outlined">mic</span>
-              </button>
-              <button type="submit" id="send-message" aria-label="Send message">
-                <span className="material-symbols-outlined">send</span>
-              </button>
             </div>
-          </form>
-        </div>
+
+            {/* Active Document Bar */}
+            {docContext && (
+              <div className="px-4 py-2 bg-[#F2E2C9] border-b border-[#045A38]/10 flex items-center justify-between text-xs">
+                <span className="font-semibold truncate max-w-[240px]">
+                  {docContext.fileName}
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-[#045A38]/10 text-[#045A38] font-semibold text-[11px]">
+                  {docContext.riskLevel} ({docContext.overallRiskScore}/100)
+                </span>
+              </div>
+            )}
+
+            {/* Messages */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              {messages.map((msg) => (
+                <div
+                  key={msg.id}
+                  className={`flex flex-col ${msg.type === 'user' ? 'items-end' : 'items-start'}`}
+                >
+                  <div
+                    className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
+                      msg.type === 'user'
+                        ? 'bg-[#045A38] text-[#F9EBD7] rounded-br-sm'
+                        : 'bg-[#F2E2C9] text-[#045A38] rounded-bl-sm'
+                    }`}
+                  >
+                    {msg.text}
+                  </div>
+
+                  {msg.type === 'bot' && (
+                    <div className="flex items-center gap-2 mt-1.5 px-1">
+                      <button
+                        type="button"
+                        onClick={() => handleSpeak(msg.id, msg.text)}
+                        className={`text-[11px] font-semibold transition-colors ${
+                          speakingId === msg.id ? 'text-[#E34222]' : 'text-[#045A38]/55 hover:text-[#045A38]'
+                        }`}
+                      >
+                        {speakingId === msg.id ? 'Stop' : 'Listen'}
+                      </button>
+                      <span className="text-[#045A38]/25">•</span>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(msg.id, msg.text)}
+                        className="text-[11px] font-semibold text-[#045A38]/55 hover:text-[#045A38] transition-colors"
+                      >
+                        {copiedId === msg.id ? 'Copied' : 'Copy'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+
+              {(isSending || isUploading) && (
+                <div className="flex items-start">
+                  <div className="bg-[#F2E2C9] text-[#045A38]/75 rounded-2xl rounded-bl-sm px-4 py-3 text-xs font-medium">
+                    {isUploading ? 'Analyzing document...' : 'Thinking...'}
+                  </div>
+                </div>
+              )}
+
+              <div ref={chatEndRef} />
+            </div>
+
+            {/* Input Form */}
+            <form
+              onSubmit={handleSend}
+              className="p-3 bg-[#F2E2C9]/80 border-t border-[#045A38]/12 flex items-center gap-2"
+            >
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".pdf,.docx,.txt"
+                onChange={handleFileUpload}
+                hidden
+              />
+
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                title="Upload document"
+                className="p-2.5 rounded-full text-[#045A38]/70 hover:text-[#E34222] hover:bg-[#045A38]/8 transition-colors"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+                </svg>
+              </button>
+
+              <input
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder={docContext ? 'Ask about this contract...' : 'Ask a legal question...'}
+                className="flex-1 bg-[#F9EBD7] border border-[#045A38]/15 rounded-full px-4 py-2 text-sm text-[#045A38] placeholder-[#045A38]/45 focus:outline-none focus:border-[#E34222]"
+              />
+
+              <button
+                type="button"
+                onClick={toggleVoiceInput}
+                title="Voice input"
+                className={`p-2.5 rounded-full transition-colors ${
+                  isRecording
+                    ? 'bg-[#E34222] text-[#F9EBD7]'
+                    : 'text-[#045A38]/70 hover:text-[#E34222] hover:bg-[#045A38]/8'
+                }`}
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+                </svg>
+              </button>
+
+              <button
+                type="submit"
+                disabled={!input.trim() || isSending}
+                className="p-2.5 rounded-full bg-[#045A38] text-[#F9EBD7] hover:bg-[#E34222] disabled:opacity-40 transition-colors"
+                aria-label="Send message"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 12h14M12 5l7 7-7 7" />
+                </svg>
+              </button>
+            </form>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Floating Toggle Button */}
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={() => {
+            setShowWelcome(false);
+            setIsOpen((prev) => !prev);
+          }}
+          aria-label="Toggle Ask Lexi chatbot"
+          className="w-14 h-14 rounded-full bg-[#045A38] text-[#F9EBD7] hover:bg-[#E34222] shadow-xl shadow-[#045A38]/25 flex items-center justify-center transition-all duration-200 hover:scale-105"
+        >
+          {isOpen ? (
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          ) : (
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+            </svg>
+          )}
+        </button>
       </div>
-    </>
+    </div>
   );
 }

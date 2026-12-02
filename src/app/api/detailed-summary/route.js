@@ -209,7 +209,7 @@ START YOUR EXTREMELY DETAILED EXPLANATION NOW (begin with "WHAT THIS DOCUMENT IS
     
     const response = await retryWithBackoff(async () => {
       return await geminiClient.generateContent(prompt, {
-        model: 'gemini-2.0-flash',
+        model: 'gemini-3.8-flash',
         generationConfig: {
           temperature: 0.4,
           maxOutputTokens: 8192,
@@ -296,6 +296,6 @@ export async function GET() {
     message: 'Detailed Summary API',
     status: 'active',
     configured: stats.configured,
-    model: 'gemini-2.0-flash'
+    model: 'gemini-3.8-flash'
   });
 }

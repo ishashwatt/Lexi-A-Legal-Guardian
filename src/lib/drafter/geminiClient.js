@@ -1,5 +1,7 @@
 // lib/drafter/geminiClient.js
 import { GoogleAuth } from 'google-auth-library';
+import { GoogleGenerativeAI } from '@google/generative-ai';
+import fs from 'fs';
 import path from 'path';
 
 class GeminiClientManager {
@@ -8,56 +10,68 @@ class GeminiClientManager {
     this.stats = {
       total: 0,
       paidCalls: 0,
+      freeCalls: 0,
       errors: 0,
       lastError: null,
       totalTokens: 0,
       estimatedCostUSD: 0,
       configured: {
-        vertexAI: false
+        vertexAI: false,
+        geminiApiKey: false
       }
     };
 
-    this.initializeVertexAI();
+    this.initializeClients();
   }
 
-  initializeVertexAI() {
-    if (!process.env.GOOGLE_CLOUD_PROJECT) {
-      throw new Error('❌ GOOGLE_CLOUD_PROJECT not set in .env.local');
+  initializeClients() {
+    // 1. Check for free Google AI Studio API key (no GCP billing/credits required)
+    if (process.env.GEMINI_API_KEY) {
+      try {
+        this.genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+        this.stats.configured.geminiApiKey = true;
+        console.log('✅ Gemini AI Studio configured (FREE tier via GEMINI_API_KEY)');
+      } catch (error) {
+        console.error('❌ Gemini AI Studio init failed:', error.message);
+      }
     }
 
-    try {
-      const credentialsPath = path.join(process.cwd(), 'google-cloud-credentials.json');
-      
-      this.auth = new GoogleAuth({
-        keyFilename: credentialsPath,
-        scopes: ['https://www.googleapis.com/auth/cloud-platform']
-      });
-      
-      this.projectId = process.env.GOOGLE_CLOUD_PROJECT;
-      this.location = process.env.GOOGLE_CLOUD_LOCATION || 'us-central1';
-      this.stats.configured.vertexAI = true;
-      
-      console.log('✅ Vertex AI configured (PAID - Google Cloud)');
-      console.log(`   Project: ${this.projectId}`);
-      console.log(`   Location: ${this.location}`);
-      console.log(`   Model: gemini-2.0-flash (Production)`);
-    } catch (error) {
-      console.error('❌ Vertex AI init failed:', error.message);
-      throw new Error('Vertex AI configuration failed');
+    // 2. Check for Vertex AI (only if project ID & credentials file exist)
+    const credentialsPath = path.join(process.cwd(), 'google-cloud-credentials.json');
+    if (process.env.GOOGLE_CLOUD_PROJECT && fs.existsSync(credentialsPath)) {
+      try {
+        this.auth = new GoogleAuth({
+          keyFilename: credentialsPath,
+          scopes: ['https://www.googleapis.com/auth/cloud-platform']
+        });
+
+        this.projectId = process.env.GOOGLE_CLOUD_PROJECT;
+        this.location = process.env.GOOGLE_CLOUD_LOCATION || 'us-central1';
+        this.stats.configured.vertexAI = true;
+
+        console.log('✅ Vertex AI configured (Google Cloud)');
+      } catch (error) {
+        console.warn('⚠️ Vertex AI init skipped:', error.message);
+      }
+    }
+
+    if (!this.stats.configured.geminiApiKey && !this.stats.configured.vertexAI) {
+      throw new Error(
+        '❌ No AI provider configured. Add GEMINI_API_KEY (free from https://aistudio.google.com/apikey) to .env.local'
+      );
     }
   }
 
   async generateContent(prompt, options = {}) {
-    if (!this.stats.configured.vertexAI) {
-      throw new Error('Vertex AI not configured');
+    if (!this.stats.configured.geminiApiKey && !this.stats.configured.vertexAI) {
+      throw new Error('No AI provider configured. Set GEMINI_API_KEY in .env.local');
     }
 
-    // OPTIMIZED RATE LIMITING for gemini-2.0-flash (60 RPM quota)
-    // 1 second delay = 60 requests/min (safe, uses full quota)
+    // OPTIMIZED RATE LIMITING for gemini-2.0-flash
     if (this.lastCallTime) {
       const timeSinceLastCall = Date.now() - this.lastCallTime;
-      const minDelay = 1000; // 1 second (was 5 seconds!)
-      
+      const minDelay = 1000;
+
       if (timeSinceLastCall < minDelay) {
         const waitTime = minDelay - timeSinceLastCall;
         await new Promise(resolve => setTimeout(resolve, waitTime));
@@ -66,33 +80,101 @@ class GeminiClientManager {
     this.lastCallTime = Date.now();
 
     this.stats.total++;
-    const model = options.model || 'gemini-2.0-flash';
+    const model = options.model || 'gemini-3.8-flash';
+
+    // Prefer free Gemini API Key if configured, or fall back to it if Vertex AI fails
+    if (this.stats.configured.geminiApiKey) {
+      try {
+        console.log(`🚀 Using Gemini AI Studio (FREE): ${model}`);
+        const result = await this.callGeminiApiKey(prompt, model, options);
+        this.stats.freeCalls++;
+        return result;
+      } catch (error) {
+        console.error('❌ Gemini AI Studio error:', error.message);
+        const isTransientOrModelError =
+          error.message?.includes('503') ||
+          error.message?.includes('404') ||
+          error.message?.includes('UNAVAILABLE') ||
+          error.message?.includes('NOT_FOUND');
+
+        if (isTransientOrModelError && model !== 'gemini-flash-lite-latest') {
+          try {
+            console.log('🔄 Retrying with fallback model: gemini-flash-lite-latest');
+            const fallbackResult = await this.callGeminiApiKey(prompt, 'gemini-flash-lite-latest', options);
+            this.stats.freeCalls++;
+            return fallbackResult;
+          } catch (fallbackError) {
+            console.error('❌ Fallback model error:', fallbackError.message);
+          }
+        }
+
+        if (!this.stats.configured.vertexAI) {
+          this.stats.errors++;
+          this.stats.lastError = error.message;
+          throw this.formatError(error, model);
+        }
+        console.log('🔄 Falling back to Vertex AI...');
+      }
+    }
 
     try {
       console.log(`🚀 Using Vertex AI: ${model}`);
       const result = await this.callVertexAI(prompt, model, options);
       this.stats.paidCalls++;
-      
-      // Track costs
       this.updateCostEstimate(result.tokensUsed);
-      
       return result;
     } catch (error) {
       console.error('❌ Vertex AI error:', error.message);
       this.stats.errors++;
       this.stats.lastError = error.message;
-      
-      // Better error messages
-      if (error.message?.includes('429') || error.message?.includes('quota')) {
-        throw new Error('Rate limit reached. Please wait a moment and try again.');
-      } else if (error.message?.includes('403')) {
-        throw new Error('Authentication failed. Check your Google Cloud credentials.');
-      } else if (error.message?.includes('404')) {
-        throw new Error(`Model ${model} not found. Make sure it's enabled in your project.`);
-      }
-      
-      throw error;
+      throw this.formatError(error, model);
     }
+  }
+
+  formatError(error, model) {
+    if (error.message?.includes('429') || error.message?.includes('quota')) {
+      return new Error('Rate limit reached. Please wait a moment and try again.');
+    } else if (error.message?.includes('403') || error.message?.includes('API_KEY_INVALID')) {
+      return new Error('Authentication failed. Check your GEMINI_API_KEY or Google Cloud credentials.');
+    } else if (error.message?.includes('404')) {
+      return new Error(`Model ${model} not found or not enabled.`);
+    }
+    return error;
+  }
+
+  async callGeminiApiKey(prompt, modelName, options) {
+    const model = this.genAI.getGenerativeModel({
+      model: modelName,
+      generationConfig: options.generationConfig || {
+        temperature: 0.7,
+        topP: 0.9,
+        topK: 40,
+        maxOutputTokens: 8192,
+      }
+    });
+
+    let contentInput = prompt;
+    if (Array.isArray(prompt)) {
+      contentInput = prompt.map(part => {
+        if (typeof part === 'string') return part;
+        if (part.inlineData) return { inlineData: part.inlineData };
+        return part;
+      });
+    }
+
+    const result = await model.generateContent(contentInput);
+    const response = result.response;
+    const text = response.text();
+    const tokensUsed = response.usageMetadata?.totalTokenCount || 0;
+    this.stats.totalTokens += tokensUsed;
+
+    return {
+      text,
+      source: 'Google AI Studio (Free)',
+      isPaid: false,
+      tokensUsed,
+      model: modelName
+    };
   }
 
   async callVertexAI(prompt, model, options) {

@@ -1,7 +1,6 @@
 "use client";
 
 import { motion } from 'framer-motion';
-import { IoInformationCircle } from 'react-icons/io5';
 import { useRouter } from 'next/navigation';
 
 export default function ShareBanner() {
@@ -9,29 +8,29 @@ export default function ShareBanner() {
 
   return (
     <motion.div
-      initial={{ y: -100, opacity: 0 }}
+      initial={{ y: -80, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      className="fixed top-0 left-0 right-0 z-50 bg-gradient-to-r from-purple-900/95 to-indigo-900/95 backdrop-blur-md border-b border-purple-500/30"
+      className="fixed top-0 left-0 right-0 z-50 bg-[#045A38] text-[#F9EBD7] border-b border-[#F9EBD7]/15 shadow-md"
     >
-      <div className="container mx-auto px-6 py-4">
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 py-3.5">
         <div className="flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-3">
-            <IoInformationCircle className="text-3xl text-purple-300 flex-shrink-0" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[#E34222] flex-shrink-0" />
             <div>
-              <h3 className="text-lg font-bold text-white">
-                Viewing a Shared Conversation
+              <h3 className="text-sm sm:text-base font-bold">
+                Viewing a Shared Analysis
               </h3>
-              <p className="text-sm text-purple-200">
-                This is a read-only snapshot of a legal document analysis. You cannot send new messages or continue this conversation.
+              <p className="text-xs text-[#F9EBD7]/75">
+                Read-only snapshot of a legal document review.
               </p>
             </div>
           </div>
-          
+
           <button
-            onClick={() => router.push('/')}
-            className="px-6 py-2 bg-white text-purple-900 rounded-lg font-semibold hover:bg-purple-100 transition-all"
+            onClick={() => router.push('/home')}
+            className="px-5 py-2 rounded-full bg-[#F9EBD7] text-[#045A38] hover:bg-[#E34222] hover:text-[#F9EBD7] text-xs sm:text-sm font-semibold transition-colors"
           >
-            Start Your Own Analysis
+            Start Your Own Analysis →
           </button>
         </div>
       </div>

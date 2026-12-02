@@ -1,280 +1,270 @@
-import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
+import { PDFDocument, rgb, StandardFonts, degrees } from 'pdf-lib';
+
+function sanitizeWinAnsi(str) {
+  return String(str || '')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/\u2022/g, '-')
+    .replace(/[^\x20-\x7E\xA0-\xFF]/g, '');
+}
 
 export async function generatePDFWithTemplate(documentText, documentTitle, documentType) {
   try {
     const pdfDoc = await PDFDocument.create();
-    
-    // Load template
-// ✅ NEW CODE - Better error handling
-let templateImage = null;
-let pageWidth = 595.28;  // A4 default
-let pageHeight = 841.89; // A4 default
 
-try {
-  const response = await fetch('/media/Templates-page.png');
-  
-  if (response.ok) {
-    const templateBytes = await response.arrayBuffer();
-    templateImage = await pdfDoc.embedPng(templateBytes);
-    const dimensions = templateImage.scale(1);
-    pageWidth = dimensions.width;
-    pageHeight = dimensions.height;
-    console.log('✅ Template loaded successfully');
-  } else {
-    console.warn('⚠️ Template not found, using default page size');
-  }
-} catch (error) {
-  console.warn('⚠️ Template loading failed, using default page size:', error.message);
-}
-    
-    // Fonts
+    // Standard A4 dimensions (points)
+    const pageWidth = 595.28;
+    const pageHeight = 841.89;
+
     const regularFont = await pdfDoc.embedFont(StandardFonts.Helvetica);
     const boldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-    
-    // ===========================================
-    // CRITICAL SETTINGS - DO NOT CHANGE
-    // ===========================================
-    
-    // FOOTER SAFE ZONE - 130px from bottom - NEVER ENTER
-    const FOOTER_SAFE_ZONE = 130;
-    
-    // Margins
-    const MARGIN_LEFT = 70;
-    const MARGIN_RIGHT = 70;
-    const MARGIN_TOP = 180;  // Space for logo
-    const MARGIN_BOTTOM = FOOTER_SAFE_ZONE + 50; // Footer + extra safety
-    
-    // Available space for content
+
+    const MARGIN_LEFT = 54;
+    const MARGIN_RIGHT = 54;
+    const MARGIN_TOP = 76;
+    const MARGIN_BOTTOM = 68;
     const USABLE_WIDTH = pageWidth - MARGIN_LEFT - MARGIN_RIGHT;
-    const USABLE_HEIGHT = pageHeight - MARGIN_TOP - MARGIN_BOTTOM;
-    
-    // FONT SIZES - MATCHING YOUR FOOTER
-    const SIZE_TITLE = 55;           // Footer "LEXI" text size
-    const SIZE_BODY = 28;            // Footer small text size
-    const SIZE_MAJOR_HEADING = 35;   // 1.5 × body text (20 × 1.5 = 30)
-    const SIZE_SUB_HEADING = 28;     // *NEW: Same as body, but will be bold*
-    
-    // Line heights
-    const LINE_HEIGHT_BODY = 28;     // 20 + 8px spacing
-    const LINE_HEIGHT_HEADING = 40;  // 30 + 10px spacing
-    
-    const textColor = rgb(0.21, 0.21, 0.21);
-    
-    // Clean text
-    const cleanText = documentText
+
+    const EMERALD = rgb(4 / 255, 90 / 255, 56 / 255);
+    const TEXT_DARK = rgb(0.14, 0.16, 0.15);
+    const TEXT_MUTED = rgb(0.42, 0.46, 0.44);
+    const RULE_COLOR = rgb(0.82, 0.85, 0.83);
+    const WATERMARK_COLOR = rgb(0.86, 0.90, 0.88);
+
+    const SIZE_TITLE = 17;
+    const SIZE_HEADING = 12;
+    const SIZE_SUBHEADING = 10.5;
+    const SIZE_BODY = 10;
+    const LINE_HEIGHT_BODY = 14.5;
+
+    const cleanText = sanitizeWinAnsi(documentText)
       .replace(/^["']+|["']+$/gm, '')
-      .replace(/\\/g, '')
+      .replace(/\\n/g, '\n')
+      .replace(/\*\*/g, '')
       .replace(/#+\s/g, '')
       .trim();
-    
-    // Parse document
+
+    const rawLines = cleanText.split('\n');
     const blocks = [];
-    const lines = cleanText.split('\n').filter(l => l.trim());
-    
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i].trim();
-      
-      // Title (first line, all caps)
-      if (i === 0 && line === line.toUpperCase() && line.length > 10 && !/^\d/.test(line)) {
+
+    const fallbackTitle = sanitizeWinAnsi(documentTitle || documentType || 'LEGAL DOCUMENT').toUpperCase();
+
+    for (let i = 0; i < rawLines.length; i++) {
+      const line = rawLines[i].trim();
+      if (!line) {
+        blocks.push({ type: 'spacer', height: 6 });
+        continue;
+      }
+
+      if (i === 0 && line === line.toUpperCase() && line.length > 6 && !/^\d/.test(line)) {
         blocks.push({ type: 'title', text: line });
         continue;
       }
-      
-      // Major heading (numbered caps: "1. DEFINITIONS")
-      if (/^\d+\.\s+[A-Z\s]{5,}$/.test(line)) {
+
+      if (/^\d+\.\s+[A-Z\s]{4,}$/.test(line) || (/^[A-Z0-9\s:&,\-]{5,65}$/.test(line) && /[A-Z]/.test(line))) {
         blocks.push({ type: 'heading', text: line });
         continue;
       }
-      
-      // *NEW: Sub-heading detection (e.g., "2.1 Non-Disclosure")*
-      if (/^\d+\.\d+\s+[A-Z]/.test(line)) {
+
+      if (/^\d+\.\d+\s+/.test(line)) {
         blocks.push({ type: 'subheading', text: line });
         continue;
       }
-      
-      // Body text
+
       blocks.push({ type: 'body', text: line });
     }
-    
-    // Calculate pages
-    const pages = [];
-    let currentPage = [];
-    let currentY = 0;
-    
+
+    if (blocks.length === 0 || blocks[0].type !== 'title') {
+      blocks.unshift({ type: 'title', text: fallbackTitle });
+    }
+
+    // Build layout lines per page
+    const pagesContent = [[]];
+    let yCursor = pageHeight - MARGIN_TOP;
+
+    const startNewPage = () => {
+      pagesContent.push([]);
+      yCursor = pageHeight - MARGIN_TOP;
+    };
+
     for (const block of blocks) {
-      let blockHeight = 0;
-      
+      if (block.type === 'spacer') {
+        yCursor -= block.height;
+        continue;
+      }
+
       if (block.type === 'title') {
-        blockHeight = SIZE_TITLE + 40;  // Increased spacing
-      } else if (block.type === 'heading') {
-        blockHeight = SIZE_MAJOR_HEADING + 70;  // *INCREASED: More space after major sections*
-      } else if (block.type === 'subheading') {
-        blockHeight = SIZE_SUB_HEADING + 35;  // Space for sub-headings
-      } else {
-        const lines = wrapText(block.text, USABLE_WIDTH, SIZE_BODY, regularFont);
-        blockHeight = lines.length * LINE_HEIGHT_BODY + 20;  // Increased paragraph spacing
+        const wrapped = wrapText(block.text, USABLE_WIDTH, SIZE_TITLE, boldFont);
+        const needed = wrapped.length * 22 + 12;
+        if (yCursor - needed < MARGIN_BOTTOM) startNewPage();
+        pagesContent[pagesContent.length - 1].push({ type: 'title', lines: wrapped });
+        yCursor -= needed;
+        continue;
       }
-      
-      // CHECK: Will this fit without entering footer zone?
-      if (currentY + blockHeight > USABLE_HEIGHT) {
-        if (currentPage.length > 0) {
-          pages.push([...currentPage]);
-          currentPage = [];
-          currentY = 0;
+
+      if (block.type === 'heading') {
+        const wrapped = wrapText(block.text, USABLE_WIDTH, SIZE_HEADING, boldFont);
+        const needed = wrapped.length * 16 + 16;
+        if (yCursor - needed < MARGIN_BOTTOM) startNewPage();
+        pagesContent[pagesContent.length - 1].push({ type: 'heading', lines: wrapped });
+        yCursor -= needed;
+        continue;
+      }
+
+      if (block.type === 'subheading') {
+        const wrapped = wrapText(block.text, USABLE_WIDTH, SIZE_SUBHEADING, boldFont);
+        const needed = wrapped.length * 15 + 8;
+        if (yCursor - needed < MARGIN_BOTTOM) startNewPage();
+        pagesContent[pagesContent.length - 1].push({ type: 'subheading', lines: wrapped });
+        yCursor -= needed;
+        continue;
+      }
+
+      // Body paragraph — split line by line cleanly so nothing ever clips at the bottom
+      const wrapped = wrapText(block.text, USABLE_WIDTH, SIZE_BODY, regularFont);
+      for (let i = 0; i < wrapped.length; i++) {
+        if (yCursor - LINE_HEIGHT_BODY < MARGIN_BOTTOM) {
+          startNewPage();
         }
+        pagesContent[pagesContent.length - 1].push({ type: 'bodyLine', text: wrapped[i] });
+        yCursor -= LINE_HEIGHT_BODY;
       }
-      
-      currentPage.push(block);
-      currentY += blockHeight;
+      yCursor -= 5;
+      pagesContent[pagesContent.length - 1].push({ type: 'spacer', height: 5 });
     }
-    
-    if (currentPage.length > 0) {
-      pages.push(currentPage);
-    }
-    
-    // Render pages
-    const totalPages = pages.length;
-    
-    for (let pageNum = 0; pageNum < totalPages; pageNum++) {
+
+    const totalPages = pagesContent.length;
+
+    for (let pageIdx = 0; pageIdx < totalPages; pageIdx++) {
       const page = pdfDoc.addPage([pageWidth, pageHeight]);
-      
-// ✅ NEW CODE - Only draw if template exists
-if (templateImage) {
-  page.drawImage(templateImage, {
-    x: 0,
-    y: 0,
-    width: pageWidth,
-    height: pageHeight,
-  });
-} else {
-  // Draw white background as fallback
-  page.drawRectangle({
-    x: 0,
-    y: 0,
-    width: pageWidth,
-    height: pageHeight,
-    color: rgb(1, 1, 1),
-  });
-}
-      
-      // ===========================================
-      // *CHANGED: PAGE NUMBER - TOP RIGHT*
-      // ===========================================
-      const pageText = `Page ${pageNum + 1} of ${totalPages}`;
-      const pageTextWidth = regularFont.widthOfTextAtSize(pageText, 20);
-      
-      page.drawText(pageText, {
-        x: pageWidth - MARGIN_RIGHT - pageTextWidth,  // *RIGHT ALIGNED*
-        y: pageHeight - 30,
-        size: 20,
-        font: regularFont,
-        color: rgb(0.5, 0.5, 0.5),
+
+      // Clean white A4 sheet
+      page.drawRectangle({
+        x: 0,
+        y: 0,
+        width: pageWidth,
+        height: pageHeight,
+        color: rgb(1, 1, 1),
       });
-      
-      // Start content position
+
+      // Subtle Blueprint-style "LEXI" Watermark in Background
+      const wmText = 'LEXI';
+      const wmSize = 110;
+      const wmWidth = boldFont.widthOfTextAtSize(wmText, wmSize);
+      page.drawText(wmText, {
+        x: (pageWidth - wmWidth * 0.75) / 2,
+        y: pageHeight / 2 - 40,
+        size: wmSize,
+        font: boldFont,
+        color: WATERMARK_COLOR,
+        opacity: 0.35,
+        rotate: degrees(38),
+      });
+
+      // Top Header Bar
+      page.drawText('LEXI  |  LEGAL DRAFT', {
+        x: MARGIN_LEFT,
+        y: pageHeight - 38,
+        size: 8.5,
+        font: boldFont,
+        color: EMERALD,
+      });
+
+      const pageLabel = `Page ${pageIdx + 1} of ${totalPages}`;
+      const pageLabelW = regularFont.widthOfTextAtSize(pageLabel, 8.5);
+      page.drawText(pageLabel, {
+        x: pageWidth - MARGIN_RIGHT - pageLabelW,
+        y: pageHeight - 38,
+        size: 8.5,
+        font: regularFont,
+        color: TEXT_MUTED,
+      });
+
+      page.drawLine({
+        start: { x: MARGIN_LEFT, y: pageHeight - 46 },
+        end: { x: pageWidth - MARGIN_RIGHT, y: pageHeight - 46 },
+        thickness: 0.75,
+        color: EMERALD,
+      });
+
+      // Render Page Content
       let yPos = pageHeight - MARGIN_TOP;
-      
-      // Draw blocks
-      for (const block of pages[pageNum]) {
-        if (block.type === 'title') {
-          // 28px, BOLD, CENTERED
-          const titleWidth = boldFont.widthOfTextAtSize(block.text, SIZE_TITLE);
-          const titleX = (pageWidth - titleWidth) / 2;
-          
-          page.drawText(block.text, {
-            x: titleX,
-            y: yPos,
-            size: SIZE_TITLE,
-            font: boldFont,
-            color: textColor,
-          });
-          
-          yPos -= SIZE_TITLE + 40;  // Increased spacing
-          
-        } else if (block.type === 'heading') {
-          // 30px, BOLD, LEFT
-          yPos -= 30; // *INCREASED: Extra space before major sections*
-          
-          page.drawText(block.text, {
-            x: MARGIN_LEFT,
-            y: yPos,
-            size: SIZE_MAJOR_HEADING,
-            font: boldFont,
-            color: textColor,
-          });
-          
-          yPos -= SIZE_MAJOR_HEADING + 40;  // *INCREASED: More space after*
-          
-        } else if (block.type === 'subheading') {
-          // *NEW: Sub-headings (bold, same size as body)*
-          yPos -= 10; // Small space before
-          
-          page.drawText(block.text, {
-            x: MARGIN_LEFT,
-            y: yPos,
-            size: SIZE_SUB_HEADING,
-            font: boldFont,  // *BOLD*
-            color: textColor,
-          });
-          
-          yPos -= SIZE_SUB_HEADING + 25;
-          
-        } else {
-          // 20px, REGULAR, JUSTIFIED
-          const lines = wrapText(block.text, USABLE_WIDTH, SIZE_BODY, regularFont);
-          
-          for (let i = 0; i < lines.length; i++) {
-            const line = lines[i];
-            const isLast = i === lines.length - 1;
-            
-            if (isLast || line.split(' ').length < 3) {
-              // Last line - left align
-              page.drawText(line, {
-                x: MARGIN_LEFT,
-                y: yPos,
-                size: SIZE_BODY,
-                font: regularFont,
-                color: textColor,
-              });
-            } else {
-              // JUSTIFIED
-              const words = line.split(' ');
-              const wordWidths = words.map(w => regularFont.widthOfTextAtSize(w, SIZE_BODY));
-              const totalWordWidth = wordWidths.reduce((a, b) => a + b, 0);
-              const spaceWidth = (USABLE_WIDTH - totalWordWidth) / (words.length - 1);
-              
-              let xPos = MARGIN_LEFT;
-              for (let j = 0; j < words.length; j++) {
-                page.drawText(words[j], {
-                  x: xPos,
-                  y: yPos,
-                  size: SIZE_BODY,
-                  font: regularFont,
-                  color: textColor,
-                });
-                xPos += wordWidths[j] + (j < words.length - 1 ? spaceWidth : 0);
-              }
-            }
-            
-            yPos -= LINE_HEIGHT_BODY;
+      for (const item of pagesContent[pageIdx]) {
+        if (item.type === 'spacer') {
+          yPos -= item.height;
+        } else if (item.type === 'title') {
+          for (const line of item.lines) {
+            const w = boldFont.widthOfTextAtSize(line, SIZE_TITLE);
+            page.drawText(line, {
+              x: Math.max(MARGIN_LEFT, (pageWidth - w) / 2),
+              y: yPos,
+              size: SIZE_TITLE,
+              font: boldFont,
+              color: EMERALD,
+            });
+            yPos -= 22;
           }
-          
-          yPos -= 20; // *INCREASED: Paragraph spacing*
-        }
-        
-        // SAFETY CHECK: Are we entering footer zone?
-        const currentBottom = pageHeight - yPos;
-        const footerStart = MARGIN_BOTTOM;
-        
-        if (currentBottom >= pageHeight - footerStart) {
-          console.warn('Content approaching footer zone - stopping');
-          break;
+          yPos -= 12;
+        } else if (item.type === 'heading') {
+          yPos -= 6;
+          for (const line of item.lines) {
+            page.drawText(line, {
+              x: MARGIN_LEFT,
+              y: yPos,
+              size: SIZE_HEADING,
+              font: boldFont,
+              color: EMERALD,
+            });
+            yPos -= 16;
+          }
+          yPos -= 4;
+        } else if (item.type === 'subheading') {
+          yPos -= 2;
+          for (const line of item.lines) {
+            page.drawText(line, {
+              x: MARGIN_LEFT,
+              y: yPos,
+              size: SIZE_SUBHEADING,
+              font: boldFont,
+              color: TEXT_DARK,
+            });
+            yPos -= 15;
+          }
+          yPos -= 2;
+        } else if (item.type === 'bodyLine') {
+          page.drawText(item.text, {
+            x: MARGIN_LEFT,
+            y: yPos,
+            size: SIZE_BODY,
+            font: regularFont,
+            color: TEXT_DARK,
+          });
+          yPos -= LINE_HEIGHT_BODY;
         }
       }
+
+      // Bottom AI-Generated Disclaimer Footer
+      page.drawLine({
+        start: { x: MARGIN_LEFT, y: 46 },
+        end: { x: pageWidth - MARGIN_RIGHT, y: 46 },
+        thickness: 0.5,
+        color: RULE_COLOR,
+      });
+
+      page.drawText(
+        'AI-Generated Draft: Kindly read carefully and consult a qualified attorney before signing.',
+        {
+          x: MARGIN_LEFT,
+          y: 33,
+          size: 8,
+          font: regularFont,
+          color: TEXT_MUTED,
+        }
+      );
     }
-    
+
     return await pdfDoc.save();
-    
   } catch (error) {
     console.error('PDF Error:', error);
     throw error;
@@ -282,12 +272,12 @@ if (templateImage) {
 }
 
 function wrapText(text, maxWidth, fontSize, font) {
-  const words = text.split(' ');
+  const words = text.split(/\s+/).filter(Boolean);
   const lines = [];
   let line = '';
-  
+
   for (const word of words) {
-    const test = line + (line ? ' ' : '') + word;
+    const test = line ? `${line} ${word}` : word;
     if (font.widthOfTextAtSize(test, fontSize) > maxWidth && line) {
       lines.push(line);
       line = word;
@@ -295,7 +285,7 @@ function wrapText(text, maxWidth, fontSize, font) {
       line = test;
     }
   }
-  
+
   if (line) lines.push(line);
   return lines;
 }

@@ -1,78 +1,16 @@
 import { NextResponse } from 'next/server';
+import mammoth from 'mammoth';
 import { getGeminiClient } from '../../../lib/drafter/geminiClient';
 
 async function convertDocxToText(arrayBuffer) {
   try {
-    const uint8Array = new Uint8Array(arrayBuffer);
-    
-    let binaryString = '';
-    const chunkSize = 0x8000; 
-    for (let i = 0; i < uint8Array.length; i += chunkSize) {
-      const chunk = uint8Array.slice(i, i + chunkSize);
-      binaryString += String.fromCharCode.apply(null, Array.from(chunk));
-    }
-    
-    const docXmlStart = binaryString.indexOf('word/document.xml');
-    if (docXmlStart !== -1) {
-      const xmlContentStart = binaryString.indexOf('<?xml', docXmlStart);
-      if (xmlContentStart !== -1) {
-        const xmlContentEnd = binaryString.indexOf('</w:document>', xmlContentStart);
-        if (xmlContentEnd !== -1) {
-          const xmlContent = binaryString.substring(xmlContentStart, xmlContentEnd + 13);
-          
-          const textMatches = [];
-          const wtPattern = /<w:t[^>]*>([^<]*)<\/w:t>/g;
-          let match;
-          while ((match = wtPattern.exec(xmlContent)) !== null) {
-            if (match[1]) {
-              textMatches.push(match[1]);
-            }
-          }
-          
-          if (textMatches.length > 0) {
-            let text = textMatches.join(' ');
-            
-            text = text
-              .replace(/&amp;/g, '&')
-              .replace(/&lt;/g, '<')
-              .replace(/&gt;/g, '>')
-              .replace(/&quot;/g, '"')
-              .replace(/&apos;/g, "'")
-              .replace(/&#x([0-9A-F]+);/gi, (match, hex) => String.fromCharCode(parseInt(hex, 16)))
-              .replace(/&#([0-9]+);/g, (match, dec) => String.fromCharCode(parseInt(dec, 10)))
-              .replace(/\s+/g, ' ')
-              .trim();
-            
-            console.log('DOCX text extracted, length:', text.length);
-            return text;
-          }
-        }
-      }
-    }
-    
-    const textMatches = [];
-    const wtPattern = /<w:t[^>]*>([^<]+)<\/w:t>/g;
-    let match;
-    while ((match = wtPattern.exec(binaryString)) !== null) {
-      if (match[1] && match[1].trim()) {
-        textMatches.push(match[1]);
-      }
-    }
-    
-    if (textMatches.length > 0) {
-      let text = textMatches.join(' ');
-      text = text
-        .replace(/&amp;/g, '&')
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
-        .replace(/&quot;/g, '"')
-        .replace(/&apos;/g, "'")
-        .replace(/\s+/g, ' ')
-        .trim();
-      
+    const buffer = Buffer.from(arrayBuffer);
+    const result = await mammoth.extractRawText({ buffer });
+    const text = result.value?.replace(/\s+/g, ' ').trim();
+    if (text && text.length > 0) {
+      console.log('DOCX text extracted via mammoth, length:', text.length);
       return text;
     }
-    
     return null;
   } catch (error) {
     console.error('DOCX conversion error:', error);
@@ -146,7 +84,7 @@ export async function POST(request) {
             ? documentText.substring(0, 30000) + '\n\n[Truncated for analysis only]'
             : documentText;
 
-          const prompt = `Analyze this legal document and provide a comprehensive structured analysis.
+          const prompt = `Analyze this legal document and provide a clear, structured analysis written in plain, everyday English (avoid tough legal jargon; if you mention a legal term, explain what it means in simple words and how it affects the reader in real life).
 
 Document content:
 ${analysisText}
@@ -240,12 +178,13 @@ IMPORTANT:
 
           const response = await retryWithBackoff(async () => {
             return await geminiClient.generateContent(prompt, {
-              model: 'gemini-2.0-flash',
+              model: 'gemini-3.8-flash',
               generationConfig: {
                 temperature: 0.3,
                 topP: 0.8,
                 topK: 40,
                 maxOutputTokens: 8192,
+                responseMimeType: 'application/json',
               }
             });
           });
@@ -442,7 +381,7 @@ IMPORTANT:
         const buffer = Buffer.from(bytes);
         const base64Data = buffer.toString('base64');
 
-        const prompt = `Analyze this legal document and provide a comprehensive structured analysis.
+        const prompt = `Analyze this legal document and provide a clear, structured analysis written in plain, everyday English (avoid tough legal jargon; if you mention a legal term, explain what it means in simple words and how it affects the reader in real life).
 
 Provide your analysis in EXACTLY this JSON format (ensure valid JSON):
 {
@@ -542,12 +481,13 @@ IMPORTANT:
         const response = await retryWithBackoff(async () => {
           // Pass as array with text prompt first, then file data
           return await geminiClient.generateContent([prompt, filePart], {
-            model: 'gemini-2.0-flash',
+            model: 'gemini-3.8-flash',
             generationConfig: {
               temperature: 0.3,
               topP: 0.8,
               topK: 40,
               maxOutputTokens: 8192,
+              responseMimeType: 'application/json',
             }
           });
         });

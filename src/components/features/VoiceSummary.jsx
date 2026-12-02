@@ -7,6 +7,7 @@ import { generateDeepAnalysisSummary } from "../../lib/aiSummaryGenerator";
 export default function VoiceSummary({ analysis }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [audioUrl, setAudioUrl] = useState(null);
+  const [speechScript, setSpeechScript] = useState(null);
   const [isGenerating, setIsGenerating] = useState(true);
   const [generationProgress, setGenerationProgress] = useState(0);
   const [estimatedTime, setEstimatedTime] = useState(0);
@@ -16,6 +17,7 @@ export default function VoiceSummary({ analysis }) {
   const [duration, setDuration] = useState(0);
   const audioRef = useRef(null);
   const progressIntervalRef = useRef(null);
+  const isReady = Boolean((audioUrl || speechScript) && !isGenerating);
 
   // Format time as MM:SS
   const formatTime = (seconds) => {
@@ -117,6 +119,16 @@ export default function VoiceSummary({ analysis }) {
     setIsGenerating(false);
     console.log('🎉 Voice generation complete!');
   }, 800);
+} else if (data.fallbackToBrowserTTS && data.script) {
+  console.log('✅ Using browser Web Speech API fallback');
+  setSpeechScript(data.script);
+  setMetadata(data.metadata);
+  setDuration(data.metadata?.estimatedDuration || 0);
+  sessionStorage.setItem('voiceSummaryScript', data.script);
+  sessionStorage.setItem('voiceSummaryMetadata', JSON.stringify(data.metadata));
+  setTimeout(() => {
+    setIsGenerating(false);
+  }, 500);
 } else {
         console.error('❌ No audio URL in response');
         setError('No audio generated');
@@ -133,8 +145,9 @@ export default function VoiceSummary({ analysis }) {
   };
 
   useEffect(() => {
-  // ✅ Check if audio already exists in sessionStorage
+  // ✅ Check if audio or script already exists in sessionStorage
   const storedAudioUrl = sessionStorage.getItem('voiceSummaryUrl');
+  const storedScript = sessionStorage.getItem('voiceSummaryScript');
   const storedMetadata = sessionStorage.getItem('voiceSummaryMetadata');
   
   if (storedAudioUrl && storedMetadata) {
@@ -142,7 +155,14 @@ export default function VoiceSummary({ analysis }) {
     setAudioUrl(storedAudioUrl);
     setMetadata(JSON.parse(storedMetadata));
     setIsGenerating(false);
-  } else if (analysis && !audioUrl) {
+  } else if (storedScript && storedMetadata) {
+    console.log('✅ Speech script already exists, loading from sessionStorage');
+    const parsedMeta = JSON.parse(storedMetadata);
+    setSpeechScript(storedScript);
+    setMetadata(parsedMeta);
+    setDuration(parsedMeta?.estimatedDuration || 0);
+    setIsGenerating(false);
+  } else if (analysis && !audioUrl && !speechScript) {
     // ✅ Only generate if analysis exists AND no audio is loaded yet
     console.log('🚀 Starting voice generation...');
     generateVoice();
@@ -153,74 +173,81 @@ export default function VoiceSummary({ analysis }) {
     if (progressIntervalRef.current) {
       clearInterval(progressIntervalRef.current);
     }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
   };
 }, [analysis]); // Keep only analysis as dependency
 
   const togglePlay = () => {
-    if (!audioRef.current || !audioUrl || isGenerating) {
+    if (isGenerating) {
       console.log('⚠️ Cannot play: Audio not ready');
       return;
     }
 
-    if (isPlaying) {
-      console.log('⏸️ Pausing audio at', currentTime, 'seconds');
-      audioRef.current.pause();
-    } else {
-      console.log('▶️ Playing audio from', currentTime, 'seconds');
-      audioRef.current.play().catch(err => {
-        console.error('❌ Play failed:', err);
-      });
+    if (audioUrl && audioRef.current) {
+      if (isPlaying) {
+        console.log('⏸️ Pausing audio at', currentTime, 'seconds');
+        audioRef.current.pause();
+      } else {
+        console.log('▶️ Playing audio from', currentTime, 'seconds');
+        audioRef.current.play().catch(err => {
+          console.error('❌ Play failed:', err);
+        });
+      }
+      setIsPlaying(!isPlaying);
+      return;
     }
-    setIsPlaying(!isPlaying);
+
+    if (speechScript && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      if (isPlaying) {
+        window.speechSynthesis.cancel();
+        setIsPlaying(false);
+      } else {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(speechScript);
+        utterance.rate = analysis?.riskLevel === 'High' ? 0.92 : (analysis?.riskLevel === 'Low' ? 1.05 : 1.0);
+        utterance.onend = () => setIsPlaying(false);
+        utterance.onerror = () => setIsPlaying(false);
+        window.speechSynthesis.speak(utterance);
+        setIsPlaying(true);
+      }
+    }
   };
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: -20 }}
+      initial={{ opacity: 0, y: -12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6 }}
-      className="mb-8"
+      transition={{ duration: 0.45 }}
+      className="mb-10 bg-[#F2E2C9] border border-[#045A38]/15 rounded-3xl p-6 sm:p-8"
     >
       {/* Title */}
-      <div className="px-8 pt-6 pb-4">
-        <h3 className="text-2xl font-bold text-white text-center">
-          🎧 The Audio Gist
+      <div className="pb-4 text-center">
+        <h3
+          className="text-2xl sm:text-3xl text-[#045A38]"
+          style={{ fontFamily: 'var(--font-serif), Georgia, serif' }}
+        >
+          The Audio Gist
         </h3>
       </div>
 
-      {/* Full-Width Waveform - NO BOX, NO CONTAINER */}
-      <div className="px-8 pb-6">
-        <div 
-          onClick={audioUrl && !isGenerating ? togglePlay : undefined}
-          className={`w-full h-32 flex items-end justify-center overflow-visible relative ${
-            audioUrl && !isGenerating 
-              ? 'cursor-pointer' 
-              : 'cursor-default'
+      {/* Waveform */}
+      <div className="pb-2">
+        <div
+          onClick={isReady ? togglePlay : undefined}
+          className={`w-full h-28 flex items-end justify-center overflow-visible relative ${
+            isReady ? 'cursor-pointer' : 'cursor-default'
           }`}
         >
-          {/* Subtle Background Glow - Very minimal */}
-          <motion.div
-            className="absolute inset-0 bg-gradient-to-r from-purple-600/5 via-pink-600/5 to-blue-600/5"
-            animate={{
-              opacity: isPlaying ? [0.3, 0.5, 0.3] : 0.2,
-            }}
-            transition={{
-              duration: 2,
-              repeat: Infinity,
-            }}
-          />
-
-          {/* Arctic Monkeys Style Waveform - Full Width */}
-          <svg 
-            width="100%" 
-            height="100%" 
-            viewBox="0 0 800 120" 
+          <svg
+            width="100%"
+            height="100%"
+            viewBox="0 0 800 120"
             preserveAspectRatio="none"
             className="w-full h-full relative z-10"
           >
-            {/* Generate 80 bars for full width coverage */}
             {Array.from({ length: 80 }).map((_, i) => {
-              // Create symmetrical amplitude (Arctic Monkeys style)
               const centerPoint = 40;
               const distanceFromCenter = Math.abs(i - centerPoint);
               const maxHeight = 100;
@@ -235,11 +262,11 @@ export default function VoiceSummary({ analysis }) {
                   y={60 - finalHeight / 2}
                   width="6"
                   height={finalHeight}
-                  fill="white"
-                  opacity={isGenerating ? 0.3 : 0.8}
+                  fill="#045A38"
+                  opacity={isGenerating ? 0.25 : 0.85}
                   animate={isPlaying ? {
-                    height: [finalHeight, finalHeight * 1.3, finalHeight],
-                    y: [60 - finalHeight / 2, 60 - (finalHeight * 1.3) / 2, 60 - finalHeight / 2],
+                    height: [finalHeight, finalHeight * 1.25, finalHeight],
+                    y: [60 - finalHeight / 2, 60 - (finalHeight * 1.25) / 2, 60 - finalHeight / 2],
                   } : {}}
                   transition={{
                     duration: 0.6,
@@ -252,94 +279,44 @@ export default function VoiceSummary({ analysis }) {
             })}
           </svg>
 
-          {/* Play/Pause Button at BOTTOM of waveform */}
-          {audioUrl && !isGenerating && (
+          {/* Play/Pause Button */}
+          {isReady && !isGenerating && (
             <div className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-[30%] pointer-events-none z-20">
-              <motion.div
-                whileHover={{ scale: 1.1 }}
+              <motion.button
+                type="button"
+                whileHover={{ scale: 1.08 }}
                 whileTap={{ scale: 0.95 }}
-                className="w-16 h-16 rounded-full bg-black/90 backdrop-blur-md flex items-center justify-center transition-all pointer-events-auto"
+                className="w-14 h-14 rounded-full bg-[#045A38] text-[#F9EBD7] flex items-center justify-center shadow-lg pointer-events-auto transition-colors hover:bg-[#E34222]"
                 onClick={(e) => {
                   e.stopPropagation();
                   togglePlay();
                 }}
                 style={{
-                  border: isPlaying 
-                    ? '3px solid rgba(59, 130, 246, 1)' 
-                    : '2px solid rgba(255, 255, 255, 0.3)',
-                  boxShadow: isPlaying 
-                    ? '0 0 20px rgba(59, 130, 246, 0.8), 0 0 40px rgba(59, 130, 246, 0.6), inset 0 0 15px rgba(59, 130, 246, 0.4)' 
-                    : '0 0 10px rgba(0, 0, 0, 0.5)',
-                }}
-                animate={isPlaying ? {
-                  boxShadow: [
-                    '0 0 20px rgba(59, 130, 246, 0.8), 0 0 40px rgba(59, 130, 246, 0.6), inset 0 0 15px rgba(59, 130, 246, 0.4)',
-                    '0 0 30px rgba(59, 130, 246, 1), 0 0 60px rgba(59, 130, 246, 0.8), inset 0 0 20px rgba(59, 130, 246, 0.6)',
-                    '0 0 20px rgba(59, 130, 246, 0.8), 0 0 40px rgba(59, 130, 246, 0.6), inset 0 0 15px rgba(59, 130, 246, 0.4)',
-                  ]
-                } : {}}
-                transition={{
-                  duration: 2,
-                  repeat: isPlaying ? Infinity : 0,
-                  ease: "easeInOut"
+                  border: isPlaying
+                    ? '3px solid #E34222'
+                    : '2px solid #F9EBD7',
                 }}
               >
                 {isPlaying ? (
-                  <svg className="w-8 h-8 text-white" fill="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-6 h-6 text-[#F9EBD7]" fill="currentColor" viewBox="0 0 24 24">
                     <rect x="6" y="4" width="4" height="16" rx="1"/>
                     <rect x="14" y="4" width="4" height="16" rx="1"/>
                   </svg>
                 ) : (
-                  <svg className="w-8 h-8 text-white ml-1" fill="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-6 h-6 text-[#F9EBD7] ml-0.5" fill="currentColor" viewBox="0 0 24 24">
                     <path d="M8 5v14l11-7z"/>
                   </svg>
                 )}
-              </motion.div>
+              </motion.button>
             </div>
           )}
 
-          {/* Generating Indicator with Progress */}
+          {/* Generating Indicator */}
           {isGenerating && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/30 backdrop-blur-sm z-20">
-              <div className="text-white text-center px-6">
-                {/* Circular Progress */}
-                <div className="relative w-24 h-24 mx-auto mb-3">
-                  <svg className="w-24 h-24 transform -rotate-90">
-                    <circle
-                      cx="48"
-                      cy="48"
-                      r="42"
-                      stroke="rgba(255,255,255,0.1)"
-                      strokeWidth="6"
-                      fill="none"
-                    />
-                    <circle
-                      cx="48"
-                      cy="48"
-                      r="42"
-                      stroke="url(#progressGradient)"
-                      strokeWidth="6"
-                      fill="none"
-                      strokeLinecap="round"
-                      strokeDasharray={`${2 * Math.PI * 42}`}
-                      strokeDashoffset={`${2 * Math.PI * 42 * (1 - generationProgress / 100)}`}
-                      style={{ transition: 'stroke-dashoffset 0.5s ease' }}
-                    />
-                    <defs>
-                      <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stopColor="#A855F7" />
-                        <stop offset="50%" stopColor="#EC4899" />
-                        <stop offset="100%" stopColor="#F59E0B" />
-                      </linearGradient>
-                    </defs>
-                  </svg>
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <span className="text-2xl font-bold">{generationProgress}%</span>
-                  </div>
-                </div>
-
-                <p className="text-base font-semibold mb-1">Generating Voice Summary</p>
-                <p className="text-sm text-gray-300 mb-1">
+            <div className="absolute inset-0 flex items-center justify-center bg-[#F2E2C9]/85 backdrop-blur-sm z-20 rounded-2xl">
+              <div className="text-[#045A38] text-center px-6">
+                <p className="text-base font-semibold mb-1">Generating Voice Summary... {generationProgress}%</p>
+                <p className="text-xs text-[#045A38]/70">
                   Estimated time: ~{estimatedTime} seconds
                 </p>
               </div>
@@ -348,16 +325,16 @@ export default function VoiceSummary({ analysis }) {
 
           {/* Error Display */}
           {error && !isGenerating && (
-            <div className="absolute inset-0 flex items-center justify-center bg-red-900/10 backdrop-blur-sm z-20">
+            <div className="absolute inset-0 flex items-center justify-center bg-[#F2E2C9]/90 backdrop-blur-sm z-20 rounded-2xl">
               <div className="text-center px-6">
-                <p className="text-red-400 font-semibold mb-2">⚠️ Generation Failed</p>
-                <p className="text-sm text-gray-300">{error}</p>
+                <p className="text-[#E34222] font-semibold mb-1">Voice Summary Unavailable</p>
+                <p className="text-xs text-[#045A38]/75">{error}</p>
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
                     generateVoice();
                   }}
-                  className="mt-4 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition-colors"
+                  className="mt-3 px-4 py-1.5 bg-[#045A38] hover:bg-[#E34222] text-[#F9EBD7] rounded-full text-xs font-semibold transition-colors"
                 >
                   Retry
                 </button>
@@ -368,78 +345,47 @@ export default function VoiceSummary({ analysis }) {
 
         {/* Audio Controls - When Playing */}
         {isPlaying && metadata && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mt-12 px-4"
-          >
+          <div className="mt-10 px-2">
             <div className="flex items-center gap-4">
-              {/* Left: Playing Status */}
-              <div className="flex items-center gap-2 text-sm text-gray-300 min-w-[100px]">
-                <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse" />
-                <span className="font-medium">Playing</span>
+              <div className="flex items-center gap-2 text-xs text-[#045A38] min-w-[85px]">
+                <span className="w-2 h-2 bg-[#E34222] rounded-full animate-pulse" />
+                <span className="font-semibold">Playing</span>
               </div>
 
-              {/* Center: Progress Bar */}
               <div className="flex-1 flex items-center gap-3">
-                {/* Current Time */}
-                <span className="text-sm text-gray-400 font-mono min-w-[45px]">
+                <span className="text-xs text-[#045A38]/70 font-mono min-w-[40px]">
                   {formatTime(currentTime)}
                 </span>
-
-                {/* Seekable Progress Bar */}
-                <div 
-                  className="flex-1 h-2 bg-gray-700/20 rounded-full cursor-pointer group relative"
+                <div
+                  className="flex-1 h-2 bg-[#045A38]/15 rounded-full cursor-pointer relative overflow-hidden"
                   onClick={handleSeek}
                 >
-                  {/* Background Track */}
-                  <div className="absolute inset-0 rounded-full overflow-hidden">
-                    {/* Progress Fill */}
-                    <motion.div
-                      className="h-full bg-gradient-to-r from-blue-500 to-purple-500 rounded-full relative"
-                      style={{ width: `${(currentTime / duration) * 100}%` }}
-                      transition={{ duration: 0.1 }}
-                    >
-                      {/* Glow Effect */}
-                      <div className="absolute inset-0 bg-gradient-to-r from-blue-400 to-purple-400 opacity-50 blur-sm" />
-                    </motion.div>
-                  </div>
-
-                  {/* Hover Indicator */}
-                  <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <div className="absolute top-1/2 -translate-y-1/2 w-4 h-4 bg-white rounded-full shadow-lg"
-                         style={{ left: `calc(${(currentTime / duration) * 100}% - 8px)` }}
-                    />
-                  </div>
+                  <div
+                    className="h-full bg-[#045A38] rounded-full"
+                    style={{ width: `${duration ? (currentTime / duration) * 100 : 0}%` }}
+                  />
                 </div>
-
-                {/* Total Duration */}
-                <span className="text-sm text-gray-400 font-mono min-w-[45px]">
+                <span className="text-xs text-[#045A38]/70 font-mono min-w-[40px]">
                   {formatTime(duration)}
                 </span>
               </div>
 
-              {/* Right: Word Count */}
-              <div className="text-sm text-gray-400 min-w-[80px] text-right font-medium">
+              <div className="text-xs text-[#045A38]/70 min-w-[70px] text-right font-medium">
                 {metadata.wordCount} words
               </div>
             </div>
-          </motion.div>
+          </div>
         )}
 
         {/* Info When Not Playing */}
-        {audioUrl && !isGenerating && !isPlaying && metadata && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-center mt-8"
-          >
-            <div className="flex items-center justify-center gap-3 text-sm text-gray-400">
+        {(audioUrl || speechScript) && !isGenerating && !isPlaying && metadata && (
+          <div className="text-center mt-8">
+            <div className="flex items-center justify-center gap-3 text-xs text-[#045A38]/70 font-medium">
               <span>{metadata.wordCount} words</span>
               <span>•</span>
               <span>~{formatTime(metadata.estimatedDuration)}</span>
             </div>
-          </motion.div>
+          </div>
         )}
       </div>
 

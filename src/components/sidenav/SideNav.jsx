@@ -1,9 +1,9 @@
 "use client";
 
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { HiHome } from 'react-icons/hi';
-import { FaUser, FaPencilAlt, FaShareAlt } from 'react-icons/fa';
+import { FaUser, FaPencilAlt, FaShareAlt, FaFileAlt } from 'react-icons/fa';
 import { IoLogOut, IoHelpCircle } from 'react-icons/io5';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
@@ -14,16 +14,29 @@ import './SideNav.css';
 
 export default function SideNav() {
   const router = useRouter();
-  const { getCurrentAnalysisData } = useAnalysis();
+  const pathname = usePathname();
+  const isDrafterPage = pathname?.startsWith('/drafter');
+  const { currentAnalysis, getCurrentAnalysisData } = useAnalysis();
   const [shareLoading, setShareLoading] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
 
   useEffect(() => {
+    router.prefetch('/intro');
+    router.prefetch('/home');
+    router.prefetch('/drafter');
+    router.prefetch('/dashboard');
+    router.prefetch('/auth');
+
+    if (!auth) {
+      setCurrentUser(null);
+      return;
+    }
+
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setCurrentUser(user);
     });
     return () => unsubscribe();
-  }, []);
+  }, [router]);
 
   // ✅ Memoize callbacks to prevent re-creation
   const handleProfile = useCallback(() => {
@@ -81,45 +94,60 @@ export default function SideNav() {
     }
   }, [router]);
 
-  // ✅ Memoize navItems array
-  const navItems = useMemo(() => [
-    {
-      icon: HiHome,
-      label: 'Home',
-      onClick: () => router.push('/intro'),
-      loading: false
-    },
-    {
-      icon: FaUser,
-      label: 'Dashboard',
-      onClick: handleProfile,
-      loading: false
-    },
-    {
-      icon: FaPencilAlt,
-      label: 'Drafter',
-      onClick: () => router.push('/drafter'),
-      loading: false
-    },
-    {
-      icon: FaShareAlt,
-      label: 'Share',
-      onClick: handleShare,
-      loading: shareLoading
-    },
-    {
-      icon: IoLogOut,
-      label: 'Logout',
-      onClick: handleLogout,
-      loading: false
-    },
-    {
-      icon: IoHelpCircle,
-      label: 'FAQ',
-      onClick: () => router.push('/faq'),
-      loading: false
-    }
-  ], [shareLoading, handleProfile, handleShare, handleLogout, router]);
+  // ✅ Memoize navItems array (Share appears only when an analysis exists)
+  const navItems = useMemo(() => {
+    const items = [
+      {
+        icon: HiHome,
+        label: 'Home',
+        onClick: () => router.push('/intro'),
+        loading: false
+      },
+      {
+        icon: FaUser,
+        label: 'Dashboard',
+        onClick: handleProfile,
+        loading: false
+      },
+      isDrafterPage
+        ? {
+            icon: FaFileAlt,
+            label: 'Analyzer',
+            onClick: () => router.push('/home'),
+            loading: false
+          }
+        : {
+            icon: FaPencilAlt,
+            label: 'Drafter',
+            onClick: () => router.push('/drafter'),
+            loading: false
+          },
+      ...(currentAnalysis
+        ? [
+            {
+              icon: FaShareAlt,
+              label: 'Share',
+              onClick: handleShare,
+              loading: shareLoading
+            }
+          ]
+        : []),
+      currentUser
+        ? {
+            icon: IoLogOut,
+            label: 'Logout',
+            onClick: handleLogout,
+            loading: false
+          }
+        : {
+            icon: IoLogOut,
+            label: 'Sign In',
+            onClick: () => router.push('/auth'),
+            loading: false
+          }
+    ];
+    return items;
+  }, [router, handleProfile, handleShare, handleLogout, shareLoading, currentUser, currentAnalysis, isDrafterPage]);
 
   return (
     <div className="sidenav-container">

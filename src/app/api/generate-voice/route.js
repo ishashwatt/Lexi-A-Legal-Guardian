@@ -92,7 +92,7 @@ Rewrite as spoken conversation:`;
     const geminiClient = getGeminiClient();
     
     const response = await geminiClient.generateContent(voicePrompt, {
-      model: 'gemini-2.0-flash',
+      model: 'gemini-3.8-flash',
       generationConfig: {
         temperature: 1.3,
         topP: 0.95,
@@ -117,63 +117,113 @@ Rewrite as spoken conversation:`;
     console.log(`📝 Final text: ${generatedText.length} chars`);
 
     console.log('🎤 Converting to speech...');
-    
-    const { default: textToSpeech } = await import('@google-cloud/text-to-speech');
-const path = require('path');
 
-const credentialsPath = path.join(process.cwd(), 'google-cloud-credentials.json');
+    const fs = await import('fs');
+    const path = await import('path');
+    const credentialsPath = path.join(process.cwd(), 'google-cloud-credentials.json');
+    const hasGcpTts = Boolean(process.env.GOOGLE_CLOUD_PROJECT && fs.existsSync(credentialsPath));
 
-const ttsClient = new textToSpeech.TextToSpeechClient({
-  keyFilename: credentialsPath,
-  projectId: process.env.GOOGLE_CLOUD_PROJECT
-});
+    if (!hasGcpTts) {
+      console.log('ℹ️ Google Cloud TTS credentials not found — returning script for browser Web Speech API fallback');
+      const endTime = Date.now();
+      const generationTime = ((endTime - startTime) / 1000).toFixed(2);
+      return NextResponse.json({
+        success: true,
+        fallbackToBrowserTTS: true,
+        script: generatedText,
+        metadata: {
+          wordCount: generatedText.split(/\s+/).length,
+          estimatedDuration: Math.ceil((generatedText.split(/\s+/).length / 140) * 60),
+          generationTime: parseFloat(generationTime),
+          enhancedByGemini: true,
+          geminiSource: response.source,
+          usingPaidCredits: response.isPaid,
+          tokensUsed: response.tokensUsed,
+          emotionalTone: riskLevel,
+          originalWordCount: text.split(/\s+/).length,
+          ttsProvider: 'browser-speech-synthesis',
+          voice: 'browser-default'
+        }
+      });
+    }
 
-console.log(`🎤 TTS Client initialized with project: ${process.env.GOOGLE_CLOUD_PROJECT}`);
+    try {
+      const { default: textToSpeech } = await import('@google-cloud/text-to-speech');
 
-    const [ttsResponse] = await ttsClient.synthesizeSpeech({
-      input: { text: generatedText },
-      voice: {
-        languageCode: 'en-US',
-        name: 'en-US-Journey-F',
-        ssmlGender: 'FEMALE'
-      },
-      audioConfig: {
-        audioEncoding: 'MP3',
-        speakingRate: riskLevel === 'High' ? 0.90 : (riskLevel === 'Low' ? 1.08 : 1.0),
-        volumeGainDb: 3.0,
-        effectsProfileId: ['headphone-class-device'],
-      },
-    });
+      const ttsClient = new textToSpeech.TextToSpeechClient({
+        keyFilename: credentialsPath,
+        projectId: process.env.GOOGLE_CLOUD_PROJECT
+      });
 
-    const endTime = Date.now();
-    const generationTime = ((endTime - startTime) / 1000).toFixed(2);
+      console.log(`🎤 TTS Client initialized with project: ${process.env.GOOGLE_CLOUD_PROJECT}`);
 
-    const audioBase64 = ttsResponse.audioContent.toString('base64');
-    const audioUrl = `data:audio/mp3;base64,${audioBase64}`;
-    
-    const audioSizeKB = Math.ceil(audioBase64.length / 1024);
-    
-    console.log(`✅ Audio generated in ${generationTime}s (${audioSizeKB} KB)`);
-    console.log('🎉 Voice generation complete!');
+      const [ttsResponse] = await ttsClient.synthesizeSpeech({
+        input: { text: generatedText },
+        voice: {
+          languageCode: 'en-US',
+          name: 'en-US-Journey-F',
+          ssmlGender: 'FEMALE'
+        },
+        audioConfig: {
+          audioEncoding: 'MP3',
+          speakingRate: riskLevel === 'High' ? 0.90 : (riskLevel === 'Low' ? 1.08 : 1.0),
+          volumeGainDb: 3.0,
+          effectsProfileId: ['headphone-class-device'],
+        },
+      });
 
-    return NextResponse.json({ 
-      success: true,
-      audioUrl,
-      metadata: {
-        wordCount: generatedText.split(/\s+/).length,
-        estimatedDuration: Math.ceil((generatedText.split(/\s+/).length / 140) * 60),
-        generationTime: parseFloat(generationTime),
-        audioSizeKB,
-        enhancedByGemini: true,
-        geminiSource: response.source,
-        usingPaidCredits: response.isPaid,
-        tokensUsed: response.tokensUsed,
-        emotionalTone: riskLevel,
-        originalWordCount: text.split(/\s+/).length,
-        ttsProvider: 'google-cloud',
-        voice: 'en-US-Journey-F'
-      }
-    });
+      const endTime = Date.now();
+      const generationTime = ((endTime - startTime) / 1000).toFixed(2);
+
+      const audioBase64 = ttsResponse.audioContent.toString('base64');
+      const audioUrl = `data:audio/mp3;base64,${audioBase64}`;
+
+      const audioSizeKB = Math.ceil(audioBase64.length / 1024);
+
+      console.log(`✅ Audio generated in ${generationTime}s (${audioSizeKB} KB)`);
+      console.log('🎉 Voice generation complete!');
+
+      return NextResponse.json({
+        success: true,
+        audioUrl,
+        metadata: {
+          wordCount: generatedText.split(/\s+/).length,
+          estimatedDuration: Math.ceil((generatedText.split(/\s+/).length / 140) * 60),
+          generationTime: parseFloat(generationTime),
+          audioSizeKB,
+          enhancedByGemini: true,
+          geminiSource: response.source,
+          usingPaidCredits: response.isPaid,
+          tokensUsed: response.tokensUsed,
+          emotionalTone: riskLevel,
+          originalWordCount: text.split(/\s+/).length,
+          ttsProvider: 'google-cloud',
+          voice: 'en-US-Journey-F'
+        }
+      });
+    } catch (ttsError) {
+      console.warn('⚠️ Google Cloud TTS failed, falling back to browser TTS:', ttsError.message);
+      const endTime = Date.now();
+      const generationTime = ((endTime - startTime) / 1000).toFixed(2);
+      return NextResponse.json({
+        success: true,
+        fallbackToBrowserTTS: true,
+        script: generatedText,
+        metadata: {
+          wordCount: generatedText.split(/\s+/).length,
+          estimatedDuration: Math.ceil((generatedText.split(/\s+/).length / 140) * 60),
+          generationTime: parseFloat(generationTime),
+          enhancedByGemini: true,
+          geminiSource: response.source,
+          usingPaidCredits: response.isPaid,
+          tokensUsed: response.tokensUsed,
+          emotionalTone: riskLevel,
+          originalWordCount: text.split(/\s+/).length,
+          ttsProvider: 'browser-speech-synthesis',
+          voice: 'browser-default'
+        }
+      });
+    }
 
   } catch (error) {
     console.error('❌ Voice generation error:', error);

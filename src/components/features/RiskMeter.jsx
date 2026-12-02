@@ -64,7 +64,7 @@ export default function RiskMeter({ score = 0, riskLevel = "Medium" }) {
                 />
               )}
             </div>
-            <span className="font-bold text-sm text-green-400 whitespace-nowrap">Safe Zone</span>
+            <span className="font-bold text-sm text-[#045A38] whitespace-nowrap">Safe Zone</span>
           </motion.div>
 
           {/* Warning Zone - Yellow */}
@@ -86,7 +86,7 @@ export default function RiskMeter({ score = 0, riskLevel = "Medium" }) {
                 />
               )}
             </div>
-            <span className="font-bold text-sm text-yellow-400 whitespace-nowrap">Warning Zone</span>
+            <span className="font-bold text-sm text-amber-700 whitespace-nowrap">Warning Zone</span>
           </motion.div>
 
           {/* Danger Zone - Red */}
@@ -108,7 +108,7 @@ export default function RiskMeter({ score = 0, riskLevel = "Medium" }) {
                 />
               )}
             </div>
-            <span className="font-bold text-sm text-red-400 whitespace-nowrap">Danger Zone</span>
+            <span className="font-bold text-sm text-[#E34222] whitespace-nowrap">Danger Zone</span>
           </motion.div>
         </div>
 
@@ -263,10 +263,10 @@ export default function RiskMeter({ score = 0, riskLevel = "Medium" }) {
                   damping: 15
                 }}
               >
-                {/* White Needle */}
-                <div className="absolute inset-0 bg-white rounded-full shadow-xl">
+                {/* Needle */}
+                <div className="absolute inset-0 bg-[#045A38] rounded-full shadow-xl">
                   {/* Needle Tip */}
-                  <div className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-5 h-5 bg-white rounded-full shadow-2xl border-3 border-gray-700" />
+                  <div className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-5 h-5 bg-[#E34222] rounded-full shadow-md border-2 border-[#F9EBD7]" />
                 </div>
               </motion.div>
             </div>
@@ -331,11 +331,11 @@ export default function RiskMeter({ score = 0, riskLevel = "Medium" }) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 2.8 }}
-          className="mt-6 text-gray-400 text-base max-w-md mx-auto leading-relaxed"
+          className="mt-6 text-[#045A38]/80 text-base max-w-md mx-auto leading-relaxed font-medium"
         >
-          {animatedScore < 33 && "✓ This contract shows favorable terms with minimal risk factors."}
-          {animatedScore >= 33 && animatedScore < 66 && "⚠ Review recommended. Some clauses require attention."}
-          {animatedScore >= 66 && "⚠ High risk detected. Professional legal review strongly recommended."}
+          {animatedScore < 33 && "This contract shows favorable terms with minimal risk factors."}
+          {animatedScore >= 33 && animatedScore < 66 && "Review recommended. Some clauses require attention."}
+          {animatedScore >= 66 && "High risk detected. Professional legal review strongly recommended."}
         </motion.p>
       </motion.div>
     </div>

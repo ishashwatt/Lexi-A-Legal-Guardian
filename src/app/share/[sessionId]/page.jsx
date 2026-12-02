@@ -66,23 +66,34 @@ export default function SharedSessionPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
-        <div className="text-purple-400 text-xl">Loading shared analysis...</div>
+      <div className="min-h-screen bg-[#F9EBD7] flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-10 h-10 border-4 border-[#045A38]/20 border-t-[#045A38] rounded-full animate-spin mx-auto mb-3" />
+          <p className="text-[#045A38] text-sm font-semibold">Loading shared analysis...</p>
+        </div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
-        <div className="text-center">
-          <h1 className="text-4xl font-bold text-red-400 mb-4">⚠️ {error}</h1>
-          <p className="text-gray-400 mb-6">This shared link may be invalid or expired.</p>
-          <button
-            onClick={() => router.push('/')}
-            className="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700"
+      <div className="min-h-screen bg-[#F9EBD7] text-[#045A38] flex items-center justify-center px-4">
+        <div className="text-center max-w-md p-8 rounded-3xl bg-[#F2E2C9] border border-[#045A38]/15">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#E34222] mb-2">Unavailable</p>
+          <h1
+            className="text-3xl text-[#045A38] mb-3"
+            style={{ fontFamily: 'var(--font-serif), Georgia, serif' }}
           >
-            Go to Home
+            {error}
+          </h1>
+          <p className="text-sm text-[#045A38]/75 mb-6">
+            This shared link may be invalid or expired.
+          </p>
+          <button
+            onClick={() => router.push('/intro')}
+            className="px-6 py-3 rounded-full bg-[#045A38] text-[#F9EBD7] hover:bg-[#E34222] font-semibold text-sm transition-colors"
+          >
+            Go to Home →
           </button>
         </div>
       </div>

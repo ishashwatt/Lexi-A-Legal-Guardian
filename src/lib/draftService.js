@@ -8,6 +8,19 @@ import {
   serverTimestamp
 } from 'firebase/firestore';
 
+function uint8ArrayToBase64(bytes) {
+  if (typeof Buffer !== 'undefined') {
+    return Buffer.from(bytes).toString('base64');
+  }
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const chunk = bytes.subarray(i, i + chunkSize);
+    binary += String.fromCharCode.apply(null, Array.from(chunk));
+  }
+  return btoa(binary);
+}
+
 /**
  * ✅ SAVE DRAFT TO FIRESTORE (WITH BASE64 PDF)
  * @param {string} userId - User's UID
@@ -18,8 +31,8 @@ export async function saveDraft(userId, draftData) {
   try {
     console.log('💾 Saving draft to Firestore for user:', userId);
     
-    // ✅ Convert PDF bytes to base64
-    const pdfBase64 = btoa(String.fromCharCode(...draftData.pdfBytes));
+    // ✅ Convert PDF bytes to base64 safely (avoids call-stack overflow on large PDFs)
+    const pdfBase64 = uint8ArrayToBase64(draftData.pdfBytes);
     
     console.log('📊 PDF size:', (pdfBase64.length / 1024).toFixed(2), 'KB');
     

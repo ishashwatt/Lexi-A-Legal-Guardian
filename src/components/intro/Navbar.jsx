@@ -5,13 +5,21 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
 import { logout } from '../../lib/auth';
-import Link from 'next/link';
 
 export default function Navbar({ router }) {
   const [scrolled, setScrolled] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState(null);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    router.prefetch('/intro');
+    router.prefetch('/home');
+    router.prefetch('/drafter');
+    router.prefetch('/auth');
+    router.prefetch('/dashboard');
+    router.prefetch('/FooterComponents/about');
+  }, [router]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -22,6 +30,12 @@ export default function Navbar({ router }) {
   }, []);
 
   useEffect(() => {
+    if (!auth) {
+      setIsLoggedIn(false);
+      setUser(null);
+      return;
+    }
+
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       if (currentUser && currentUser.emailVerified) {
         setIsLoggedIn(true);
@@ -57,62 +71,46 @@ export default function Navbar({ router }) {
     setActiveDropdown(null);
   };
 
-  const handleLogoClick = () => {
-    router.push('/intro');
-  };
-
   return (
     <motion.nav
-      initial={{ y: -100 }}
-      animate={{ y: 0 }}
-      transition={{ duration: 0.6, ease: [0.4, 0, 0.2, 1] }}
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+      initial={{ y: -60, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={{ duration: 0.5, ease: [0.4, 0, 0.2, 1] }}
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 border-b ${
         scrolled
-          ? 'bg-white/5 backdrop-blur-2xl border-b border-white/10 shadow-2xl'
-          : 'bg-white/[0.02] backdrop-blur-xl'
+          ? 'bg-[#F2E2C9]/95 backdrop-blur-xl border-[#045A38]/15 shadow-sm'
+          : 'bg-[#F2E2C9]/80 backdrop-blur-md border-[#045A38]/10'
       }`}
-      style={{
-        backdropFilter: scrolled ? 'blur(20px) saturate(180%)' : 'blur(12px) saturate(150%)',
-        WebkitBackdropFilter: scrolled ? 'blur(20px) saturate(180%)' : 'blur(12px) saturate(150%)',
-        backgroundColor: scrolled ? 'rgba(255, 255, 255, 0.05)' : 'rgba(255, 255, 255, 0.02)',
-      }}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2 sm:py-3">
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 py-3.5">
         <div className="flex items-center justify-between">
-          
+          {/* Left: Wordmark */}
           <div
-            className="flex items-center gap-2 sm:gap-3 cursor-pointer group"
-            onClick={handleLogoClick}
+            className="flex items-center gap-2.5 cursor-pointer group"
+            onClick={() => router.push('/intro')}
           >
-            <div className="w-8 h-8 sm:w-10 sm:h-10 relative group-hover:scale-110 transition-transform duration-300">
-              <img
-                src="/logo.png"
-                alt="Lexi Logo"
-                className="w-full h-full object-contain"
-              />
+            <div className="w-8 h-8 relative group-hover:scale-105 transition-transform duration-200">
+              <img src="/logo.png" alt="Lexi Logo" className="w-full h-full object-contain" />
             </div>
-            <span 
-              className="text-white text-xl sm:text-2xl font-black group-hover:text-white/80 transition-colors duration-300"
-              style={{ 
-                fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
-                letterSpacing: '-0.02em'
-              }}
+            <span
+              className="text-[#045A38] text-2xl tracking-tight group-hover:text-[#E34222] transition-colors"
+              style={{ fontFamily: 'var(--font-serif), serif' }}
             >
               Lexi
             </span>
           </div>
 
-          <div className="hidden md:flex items-center gap-6 lg:gap-8">
-            
+          {/* Center: Clean Editorial Nav */}
+          <div className="hidden md:flex items-center gap-9">
             <div
               className="relative"
               onMouseEnter={() => setActiveDropdown('features')}
               onMouseLeave={() => setActiveDropdown(null)}
             >
-              <button className="text-white/70 hover:text-white transition-colors duration-200 font-medium text-sm flex items-center gap-1">
+              <button className="text-[#045A38]/75 hover:text-[#045A38] transition-colors text-[12px] font-semibold uppercase tracking-[0.16em] flex items-center gap-1.5">
                 Features
                 <svg
-                  className={`w-4 h-4 transition-transform duration-200 ${
+                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
                     activeDropdown === 'features' ? 'rotate-180' : ''
                   }`}
                   fill="none"
@@ -126,34 +124,28 @@ export default function Navbar({ router }) {
               <AnimatePresence>
                 {activeDropdown === 'features' && (
                   <motion.div
-                    initial={{ opacity: 0, y: 10 }}
+                    initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 10 }}
-                    transition={{ duration: 0.2 }}
-                    className="absolute top-full left-0 mt-2 w-64 bg-black/90 backdrop-blur-2xl border border-white/20 rounded-2xl p-2 shadow-2xl"
-                    style={{
-                      backdropFilter: 'blur(20px) saturate(180%)',
-                      WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-                      backgroundColor: 'rgba(0, 0, 0, 0.95)',
-                    }}
+                    exit={{ opacity: 0, y: 8 }}
+                    transition={{ duration: 0.18 }}
+                    className="absolute top-full left-0 mt-3 w-64 bg-[#F9EBD7] border border-[#045A38]/15 rounded-2xl p-2 shadow-xl"
                   >
                     {[
-                      { name: 'Contract Analyzer', href: '/home', desc: 'AI-powered document analysis' },
+                      { name: 'Contract Analyzer', href: '/home', desc: 'AI-powered risk & clause scan' },
                       { name: 'Document Drafter', href: '/drafter', desc: 'Create legal documents' },
-                    
                     ].map((item, idx) => (
                       <div
                         key={idx}
                         onClick={() => {
-                          router.push(isLoggedIn ? item.href : '/auth');
+                          router.push(item.href);
                           setActiveDropdown(null);
                         }}
-                        className="p-3 rounded-xl hover:bg-white/10 cursor-pointer transition-all duration-200 group"
+                        className="p-3 rounded-xl hover:bg-[#045A38]/5 cursor-pointer transition-colors group"
                       >
-                        <div className="font-semibold text-white group-hover:text-blue-400 transition-colors text-sm">
+                        <div className="font-semibold text-[#045A38] group-hover:text-[#E34222] transition-colors text-sm">
                           {item.name}
                         </div>
-                        <div className="text-xs text-white/50 mt-1">{item.desc}</div>
+                        <div className="text-xs text-[#045A38]/60 mt-0.5">{item.desc}</div>
                       </div>
                     ))}
                   </motion.div>
@@ -163,37 +155,42 @@ export default function Navbar({ router }) {
 
             <button
               onClick={() => {
-                const section = document.getElementById('how-it-works');
-                section?.scrollIntoView({ behavior: 'smooth' });
+                document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' });
               }}
-              className="text-white/70 hover:text-white transition-colors duration-200 font-medium text-sm"
+              className="text-[#045A38]/75 hover:text-[#045A38] transition-colors text-[12px] font-semibold uppercase tracking-[0.16em]"
             >
               How It Works
-            </button>  
+            </button>
+
             <button
               onClick={() => router.push('/FooterComponents/about')}
-              className="text-white/70 hover:text-white transition-colors duration-200 font-medium text-sm"
+              className="text-[#045A38]/75 hover:text-[#045A38] transition-colors text-[12px] font-semibold uppercase tracking-[0.16em]"
             >
               About
             </button>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-4">
+          {/* Right: Auth / CTA */}
+          <div className="flex items-center gap-3">
             {!isLoggedIn ? (
               <>
                 <button
                   onClick={() => router.push('/auth')}
-                  className="text-white/70 hover:text-white transition-colors duration-200 font-medium text-xs sm:text-sm px-2 sm:px-0"
+                  className="text-[#045A38]/80 hover:text-[#045A38] transition-colors text-xs sm:text-sm font-semibold px-2"
                 >
                   Sign In
                 </button>
 
                 <button
                   onClick={() => router.push('/auth')}
-                  className="px-3 sm:px-6 py-1.5 sm:py-2.5 bg-white text-black font-bold rounded-full hover:bg-gray-200 transition-all duration-200 hover:scale-[1.02] text-xs sm:text-sm shadow-lg"
-                  style={{ fontFamily: 'Inter, system-ui, -apple-system, sans-serif' }}
+                  className="group flex items-center gap-2 pl-4 pr-2 py-1.5 bg-[#045A38] text-[#F9EBD7] font-semibold rounded-full hover:bg-[#E34222] transition-all duration-200 text-xs sm:text-sm"
                 >
-                  Start for Free
+                  <span>Start for Free</span>
+                  <span className="w-6 h-6 rounded-full bg-[#F9EBD7] text-[#045A38] group-hover:text-[#E34222] flex items-center justify-center transition-colors">
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                    </svg>
+                  </span>
                 </button>
               </>
             ) : (
@@ -202,15 +199,15 @@ export default function Navbar({ router }) {
                 onMouseEnter={() => setActiveDropdown('profile')}
                 onMouseLeave={() => setActiveDropdown(null)}
               >
-                <button className="flex items-center gap-1 sm:gap-2 px-2 sm:px-4 py-1.5 sm:py-2 bg-white/10 hover:bg-white/20 rounded-full transition-all duration-200 border border-white/20">
-                  <svg className="w-4 h-4 sm:w-5 sm:h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <button className="flex items-center gap-2 px-3.5 py-1.5 bg-[#045A38]/8 hover:bg-[#045A38]/12 rounded-full transition-colors border border-[#045A38]/15">
+                  <svg className="w-4 h-4 text-[#045A38]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                   </svg>
-                  <span className="text-white text-xs sm:text-sm font-medium hidden sm:block">
+                  <span className="text-[#045A38] text-xs sm:text-sm font-semibold hidden sm:block">
                     {user?.name || 'Profile'}
                   </span>
                   <svg
-                    className={`w-3 h-3 sm:w-4 sm:h-4 text-white/70 transition-transform duration-200 ${
+                    className={`w-3.5 h-3.5 text-[#045A38]/70 transition-transform duration-200 ${
                       activeDropdown === 'profile' ? 'rotate-180' : ''
                     }`}
                     fill="none"
@@ -224,37 +221,24 @@ export default function Navbar({ router }) {
                 <AnimatePresence>
                   {activeDropdown === 'profile' && (
                     <motion.div
-                      initial={{ opacity: 0, y: 10 }}
+                      initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 10 }}
-                      transition={{ duration: 0.2 }}
-                      className="absolute top-full right-0 mt-2 w-48 bg-black/90 backdrop-blur-2xl border border-white/20 rounded-2xl p-2 shadow-2xl"
-                      style={{
-                        backdropFilter: 'blur(20px) saturate(180%)',
-                        WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-                        backgroundColor: 'rgba(0, 0, 0, 0.95)',
-                      }}
+                      exit={{ opacity: 0, y: 8 }}
+                      transition={{ duration: 0.18 }}
+                      className="absolute top-full right-0 mt-2 w-48 bg-[#F9EBD7] border border-[#045A38]/15 rounded-2xl p-2 shadow-xl"
                     >
                       <div
                         onClick={handleDashboard}
-                        className="p-3 rounded-xl hover:bg-white/10 cursor-pointer transition-all duration-200 group flex items-center gap-3"
+                        className="p-3 rounded-xl hover:bg-[#045A38]/5 cursor-pointer transition-colors group flex items-center gap-3"
                       >
-                        <svg className="w-5 h-5 text-white/70 group-hover:text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
-                        </svg>
-                        <span className="font-semibold text-white text-sm">Dashboard</span>
+                        <span className="font-semibold text-[#045A38] group-hover:text-[#E34222] text-sm">Dashboard</span>
                       </div>
-
-                      <div className="border-t border-white/10 my-1" />
-
+                      <div className="border-t border-[#045A38]/10 my-1" />
                       <div
                         onClick={handleLogout}
-                        className="p-3 rounded-xl hover:bg-red-500/20 cursor-pointer transition-all duration-200 group flex items-center gap-3"
+                        className="p-3 rounded-xl hover:bg-[#E34222]/10 cursor-pointer transition-colors group flex items-center gap-3"
                       >
-                        <svg className="w-5 h-5 text-white/70 group-hover:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                        </svg>
-                        <span className="font-semibold text-white group-hover:text-red-400 text-sm">Logout</span>
+                        <span className="font-semibold text-[#045A38] group-hover:text-[#E34222] text-sm">Logout</span>
                       </div>
                     </motion.div>
                   )}

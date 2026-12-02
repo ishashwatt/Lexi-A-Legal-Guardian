@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
@@ -84,17 +84,17 @@ export default function ChangePasswordModal({ isOpen, onClose, onUpdate }) {
           {/* Backdrop */}
           <div
             onClick={onClose}
-            className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100]"
+            className="fixed inset-0 bg-[#045A38]/40 backdrop-blur-sm z-[100]"
           />
 
           {/* Modal */}
           <div className="fixed inset-0 flex items-center justify-center z-[101] p-4">
             <div
               onClick={(e) => e.stopPropagation()}
-              className="bg-black/95 backdrop-blur-2xl rounded-2xl p-6 max-w-md w-full"
+              className="bg-[#F9EBD7] text-[#045A38] border border-[#045A38]/20 rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl"
             >
               {/* Header */}
-              <h2 className="text-2xl font-bold text-white mb-4">
+              <h2 className="text-2xl font-bold text-[#045A38] mb-4">
                 {t('settings.account.changePassword.title') || 'Change Password'}
               </h2>
 
@@ -103,7 +103,7 @@ export default function ChangePasswordModal({ isOpen, onClose, onUpdate }) {
                 
                 {/* Current Password */}
                 <div>
-                  <label className="block text-white/80 text-sm font-semibold mb-2">
+                  <label className="block text-[#045A38]/85 text-sm font-semibold mb-1.5">
                     {t('settings.account.changePassword.currentPassword') || 'Current Password'}
                   </label>
                   <div className="relative">
@@ -112,13 +112,13 @@ export default function ChangePasswordModal({ isOpen, onClose, onUpdate }) {
                       required
                       value={formData.currentPassword}
                       onChange={(e) => setFormData({ ...formData, currentPassword: e.target.value })}
-                      className="w-full px-4 py-3 pr-12 bg-white/10 backdrop-blur-xl rounded-lg text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all"
+                      className="w-full px-4 py-3 pr-12 bg-[#F2E2C9]/70 border border-[#045A38]/20 rounded-xl text-[#045A38] placeholder-[#045A38]/45 focus:outline-none focus:ring-2 focus:ring-[#045A38]/40 transition-all"
                       placeholder="Enter current password"
                     />
                     <button
                       type="button"
                       onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-white/60 hover:text-white transition-colors"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#045A38]/60 hover:text-[#045A38] transition-colors"
                     >
                       {showCurrentPassword ? (
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -136,7 +136,7 @@ export default function ChangePasswordModal({ isOpen, onClose, onUpdate }) {
 
                 {/* New Password */}
                 <div>
-                  <label className="block text-white/80 text-sm font-semibold mb-2">
+                  <label className="block text-[#045A38]/85 text-sm font-semibold mb-1.5">
                     {t('settings.account.changePassword.newPassword') || 'New Password'}
                   </label>
                   <div className="relative">
@@ -145,13 +145,13 @@ export default function ChangePasswordModal({ isOpen, onClose, onUpdate }) {
                       required
                       value={formData.newPassword}
                       onChange={(e) => handleNewPasswordChange(e.target.value)}
-                      className="w-full px-4 py-3 pr-12 bg-white/10 backdrop-blur-xl rounded-lg text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all"
+                      className="w-full px-4 py-3 pr-12 bg-[#F2E2C9]/70 border border-[#045A38]/20 rounded-xl text-[#045A38] placeholder-[#045A38]/45 focus:outline-none focus:ring-2 focus:ring-[#045A38]/40 transition-all"
                       placeholder="Enter new password"
                     />
                     <button
                       type="button"
                       onClick={() => setShowNewPassword(!showNewPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-white/60 hover:text-white transition-colors"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#045A38]/60 hover:text-[#045A38] transition-colors"
                     >
                       {showNewPassword ? (
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -169,19 +169,19 @@ export default function ChangePasswordModal({ isOpen, onClose, onUpdate }) {
                   {/* Password Requirements */}
                   {formData.newPassword && (
                     <div className="mt-2 space-y-1">
-                      <div className={`text-xs ${passwordStrength.hasMinLength ? 'text-green-400' : 'text-white/60'}`}>
+                      <div className={`text-xs ${passwordStrength.hasMinLength ? 'text-[#045A38] font-medium' : 'text-[#045A38]/55'}`}>
                         {passwordStrength.hasMinLength ? '✓' : '○'} At least 8 characters
                       </div>
-                      <div className={`text-xs ${passwordStrength.hasUpperCase ? 'text-green-400' : 'text-white/60'}`}>
+                      <div className={`text-xs ${passwordStrength.hasUpperCase ? 'text-[#045A38] font-medium' : 'text-[#045A38]/55'}`}>
                         {passwordStrength.hasUpperCase ? '✓' : '○'} One uppercase letter
                       </div>
-                      <div className={`text-xs ${passwordStrength.hasLowerCase ? 'text-green-400' : 'text-white/60'}`}>
+                      <div className={`text-xs ${passwordStrength.hasLowerCase ? 'text-[#045A38] font-medium' : 'text-[#045A38]/55'}`}>
                         {passwordStrength.hasLowerCase ? '✓' : '○'} One lowercase letter
                       </div>
-                      <div className={`text-xs ${passwordStrength.hasNumber ? 'text-green-400' : 'text-white/60'}`}>
+                      <div className={`text-xs ${passwordStrength.hasNumber ? 'text-[#045A38] font-medium' : 'text-[#045A38]/55'}`}>
                         {passwordStrength.hasNumber ? '✓' : '○'} One number
                       </div>
-                      <div className={`text-xs ${passwordStrength.hasSpecialChar ? 'text-green-400' : 'text-white/60'}`}>
+                      <div className={`text-xs ${passwordStrength.hasSpecialChar ? 'text-[#045A38] font-medium' : 'text-[#045A38]/55'}`}>
                         {passwordStrength.hasSpecialChar ? '✓' : '○'} One special character (!@#$%^&*)
                       </div>
                     </div>
@@ -190,7 +190,7 @@ export default function ChangePasswordModal({ isOpen, onClose, onUpdate }) {
 
                 {/* Confirm Password */}
                 <div>
-                  <label className="block text-white/80 text-sm font-semibold mb-2">
+                  <label className="block text-[#045A38]/85 text-sm font-semibold mb-1.5">
                     {t('settings.account.changePassword.confirmPassword') || 'Confirm New Password'}
                   </label>
                   <div className="relative">
@@ -199,13 +199,13 @@ export default function ChangePasswordModal({ isOpen, onClose, onUpdate }) {
                       required
                       value={formData.confirmPassword}
                       onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                      className="w-full px-4 py-3 pr-12 bg-white/10 backdrop-blur-xl rounded-lg text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all"
+                      className="w-full px-4 py-3 pr-12 bg-[#F2E2C9]/70 border border-[#045A38]/20 rounded-xl text-[#045A38] placeholder-[#045A38]/45 focus:outline-none focus:ring-2 focus:ring-[#045A38]/40 transition-all"
                       placeholder="Re-enter new password"
                     />
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-white/60 hover:text-white transition-colors"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#045A38]/60 hover:text-[#045A38] transition-colors"
                     >
                       {showConfirmPassword ? (
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -220,20 +220,20 @@ export default function ChangePasswordModal({ isOpen, onClose, onUpdate }) {
                     </button>
                   </div>
                   {formData.confirmPassword && formData.newPassword !== formData.confirmPassword && (
-                    <p className="text-red-400 text-xs mt-1">Passwords do not match</p>
+                    <p className="text-[#E34222] text-xs mt-1">Passwords do not match</p>
                   )}
                 </div>
 
                 {/* Error Message */}
                 {error && (
-                  <div className="p-3 bg-red-500/20 rounded-lg text-red-400 text-sm">
+                  <div className="p-3 bg-[#E34222]/15 border border-[#E34222]/30 rounded-xl text-[#E34222] text-sm">
                     {error}
                   </div>
                 )}
 
                 {/* Success Message */}
                 {success && (
-                  <div className="p-3 bg-green-500/20 rounded-lg text-green-400 text-sm">
+                  <div className="p-3 bg-[#045A38]/15 border border-[#045A38]/30 rounded-xl text-[#045A38] text-sm font-medium">
                     {t('settings.account.changePassword.success') || 'Password changed successfully!'}
                   </div>
                 )}
@@ -244,14 +244,14 @@ export default function ChangePasswordModal({ isOpen, onClose, onUpdate }) {
                     type="button"
                     onClick={onClose}
                     disabled={loading}
-                    className="flex-1 px-4 py-3 bg-white/10 rounded-lg hover:bg-white/20 text-white font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex-1 px-4 py-2.5 bg-[#045A38]/10 hover:bg-[#045A38]/15 rounded-full text-[#045A38] font-semibold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {t('common.buttons.cancel') || 'Cancel'}
                   </button>
                   <button
                     type="submit"
                     disabled={loading || !isPasswordValid()}
-                    className="flex-1 px-4 py-3 bg-blue-500/30 hover:bg-blue-500/40 rounded-lg text-blue-400 font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex-1 px-4 py-2.5 bg-[#045A38] hover:bg-[#03462c] rounded-full text-[#F9EBD7] font-semibold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {loading ? 'Updating...' : (t('settings.account.changePassword.button') || 'Change Password')}
                   </button>

@@ -75,12 +75,13 @@ Provide your review in EXACTLY this JSON format:
 Be thorough and specific. Provide actionable feedback.`;
 
     const response = await geminiClient.generateContent(reviewPrompt, {
-      model: 'gemini-2.0-flash',
+      model: 'gemini-3.8-flash',
       generationConfig: {
         temperature: 0.3,
         topP: 0.8,
         topK: 40,
         maxOutputTokens: 4096,
+        responseMimeType: 'application/json',
       }
     });
 

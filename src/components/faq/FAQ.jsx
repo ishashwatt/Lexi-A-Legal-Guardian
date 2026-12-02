@@ -1,48 +1,47 @@
 "use client";
 
 import { useState } from 'react';
-import './FAQ.css';
 
 const FAQ = () => {
-  const [openIndex, setOpenIndex] = useState(null);
+  const [openIndex, setOpenIndex] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
 
   const faqItems = [
     {
       question: "What types of documents can Lexi analyze?",
-      answer: "Lexi can analyze various legal documents including employment contracts, NDAs, service agreements, lease agreements, partnership agreements, and more. Our AI is trained on a wide range of legal document types to provide comprehensive analysis."
+      answer: "Lexi supports PDF, DOCX, and TXT legal documents up to 10MB—including NDAs, freelance contracts, employment offers, service agreements, vendor terms, and residential leases."
     },
     {
-      question: "How secure is my document data?",
-      answer: "We take security seriously. All documents are encrypted end-to-end during upload and analysis. Your documents are automatically deleted from our servers immediately after analysis is complete. We never store or share your sensitive information."
+      question: "Do I need to sign in to use Lexi?",
+      answer: "No. You can use both the Contract Analyzer (/home) and the Document Drafter (/drafter) immediately as a guest. Creating a free account is only needed if you want to save your history to a personal Dashboard."
     },
     {
-      question: "How long does the analysis take?",
-      answer: "Most document analyses are completed within 30-60 seconds. The exact time depends on document length and complexity. You'll see real-time progress updates during the analysis process."
+      question: "How long does contract analysis take?",
+      answer: "Most documents are analyzed in roughly 10–30 seconds depending on length, giving you an overall risk score, flagged clauses, plain-English explanations, and negotiation points."
     },
     {
       question: "Is Lexi a replacement for a lawyer?",
-      answer: "No, Lexi is a powerful AI tool that helps you understand contracts better, but it doesn't replace professional legal advice. We recommend consulting with a qualified attorney for legal decisions, especially for complex or high-stakes agreements."
+      answer: "No. Lexi is an AI-assisted educational and productivity tool designed to help you understand contracts faster. It does not provide formal legal advice—always consult a qualified attorney for binding or high-stakes agreements."
     },
     {
-      question: "What makes Lexi different from other contract review tools?",
-      answer: "Lexi uses advanced AI to provide plain-language explanations, identifies hidden risks, offers negotiation suggestions, and presents results in an intuitive visual format. Plus, our analysis is comprehensive, fast, and completely free to use."
+      question: "How does the Document Drafter work?",
+      answer: "Describe the agreement you need in plain English (or pick a starter template), select your region or jurisdiction, and Lexi generates a formatted draft with live PDF preview, editing, AI review, and PDF download."
     },
     {
-      question: "Can I export or save my analysis results?",
-      answer: "Yes! You can export your analysis results as a PDF report or share them via email. The chatbot also allows you to ask follow-up questions about your document at any time during your session."
+      question: "Can I ask follow-up questions about my contract?",
+      answer: "Yes. The Ask Lexi assistant automatically loads your analyzed contract context so you can ask questions about specific clauses, obligations, or terms—or upload a file directly inside the chat."
     },
     {
-      question: "What is the Document Drafter feature?",
-      answer: "The Document Drafter helps you create legal documents from scratch using AI. Simply describe what you need in plain language, and our AI will generate a professional draft tailored to your requirements."
+      question: "Can I listen to an audio summary of my analysis?",
+      answer: "Yes. Lexi generates a conversational, risk-tuned audio briefing of your contract analysis so you can listen to key takeaways hands-free."
     },
     {
-      question: "Do you offer a mobile app?",
-      answer: "Currently, Lexi is a web-based platform optimized for all devices. You can access it from any browser on your phone, tablet, or computer without needing to download an app."
+      question: "Can I export or delete my saved data?",
+      answer: "Yes. Signed-in users can export their analyses and drafts as JSON or delete individual documents and their entire account anytime from Settings."
     }
   ];
 
-  const filteredFAQs = faqItems.filter(item =>
+  const filteredFAQs = faqItems.filter((item) =>
     item.question.toLowerCase().includes(searchQuery.toLowerCase()) ||
     item.answer.toLowerCase().includes(searchQuery.toLowerCase())
   );
@@ -52,105 +51,100 @@ const FAQ = () => {
   };
 
   return (
-    <section className="faq-section">
-      <div className="faq-container">
-        <div className="faq-header">
-          <h2 className="faq-title">
-            Frequently Asked Questions
-          </h2>
-          <p className="faq-subtitle">
-            Everything you need to know about Lexi
-          </p>
-        </div>
+    <div className="max-w-4xl mx-auto">
+      {/* Search Bar */}
+      <div className="relative mb-10">
+        <svg
+          className="w-4 h-4 text-[#045A38]/50 absolute left-5 top-1/2 -translate-y-1/2 pointer-events-none"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <circle cx="11" cy="11" r="8" strokeWidth="2" />
+          <path d="m21 21-4.35-4.35" strokeWidth="2" strokeLinecap="round" />
+        </svg>
 
-        <div className="faq-search">
-          <div className="search-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="11" cy="11" r="8"/>
-              <path d="m21 21-4.35-4.35"/>
-            </svg>
-          </div>
-          <input
-            type="text"
-            placeholder="Search questions..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="search-input"
-          />
-          {searchQuery && (
-            <button 
-              className="clear-search"
-              onClick={() => setSearchQuery('')}
-              aria-label="Clear search"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <line x1="18" y1="6" x2="6" y2="18"/>
-                <line x1="6" y1="6" x2="18" y2="18"/>
-              </svg>
-            </button>
-          )}
-        </div>
+        <input
+          type="text"
+          placeholder="Search questions..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="w-full pl-12 pr-12 py-3.5 rounded-full bg-[#F2E2C9]/75 border border-[#045A38]/15 text-sm sm:text-base text-[#045A38] placeholder-[#045A38]/45 focus:outline-none focus:border-[#E34222] transition-colors"
+        />
 
         {searchQuery && (
-          <div className="search-results-count">
-            {filteredFAQs.length} result{filteredFAQs.length !== 1 ? 's' : ''} found
-          </div>
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            aria-label="Clear search"
+            className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-[#E34222] hover:underline"
+          >
+            Clear
+          </button>
         )}
+      </div>
 
-        <div className="faq-list">
+      {/* Accordion List */}
+      {filteredFAQs.length === 0 ? (
+        <div className="p-10 rounded-3xl bg-[#F2E2C9]/50 text-center">
+          <p className="text-base font-semibold text-[#045A38] mb-1">No matching questions</p>
+          <p className="text-sm text-[#045A38]/65">Try a different keyword or clear your search.</p>
+        </div>
+      ) : (
+        <div className="space-y-4">
           {filteredFAQs.map((item, index) => {
             const isOpen = openIndex === index;
             return (
-              <div 
-                key={index} 
-                className={`faq-item ${isOpen ? 'faq-item-open' : ''}`}
+              <div
+                key={item.question}
+                className={`rounded-3xl transition-colors duration-200 ${
+                  isOpen ? 'bg-[#F2E2C9]' : 'bg-[#F2E2C9]/55 hover:bg-[#F2E2C9]/80'
+                }`}
               >
                 <button
-                  className="faq-question"
+                  type="button"
                   onClick={() => toggleFAQ(index)}
                   aria-expanded={isOpen}
+                  className="w-full px-6 sm:px-8 py-5 flex items-center justify-between gap-4 text-left"
                 >
-                  <span className="question-text">{item.question}</span>
-                  <div className={`faq-icon ${isOpen ? 'faq-icon-open' : ''}`}>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                      <path 
-                        d="M6 9L12 15L18 9" 
-                        stroke="currentColor" 
-                        strokeWidth="2.5" 
-                        strokeLinecap="round" 
-                        strokeLinejoin="round"
-                      />
+                  <div className="flex items-center gap-4">
+                    <span className="text-xs font-bold tracking-widest text-[#E34222]">
+                      0{index + 1}
+                    </span>
+                    <span
+                      className="text-lg sm:text-xl text-[#045A38]"
+                      style={{ fontFamily: 'var(--font-serif), Georgia, serif', fontWeight: 400 }}
+                    >
+                      {item.question}
+                    </span>
+                  </div>
+
+                  <span
+                    className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 transition-all duration-200 ${
+                      isOpen
+                        ? 'bg-[#E34222] text-[#F9EBD7] rotate-45'
+                        : 'bg-[#045A38]/10 text-[#045A38]'
+                    }`}
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v14M5 12h14" />
                     </svg>
-                  </div>
+                  </span>
                 </button>
-                
-                <div className={`faq-answer ${isOpen ? 'faq-answer-open' : ''}`}>
-                  <div className="answer-content">
-                    <div className="answer-divider" />
-                    <p>{item.answer}</p>
+
+                {isOpen && (
+                  <div className="px-6 sm:px-8 pb-6 pl-14 sm:pl-16">
+                    <p className="text-sm sm:text-base text-[#045A38]/80 leading-relaxed">
+                      {item.answer}
+                    </p>
                   </div>
-                </div>
+                )}
               </div>
             );
           })}
         </div>
-
-        {filteredFAQs.length === 0 && (
-          <div className="no-results">
-            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-              <circle cx="11" cy="11" r="8"/>
-              <path d="m21 21-4.35-4.35"/>
-              <line x1="9" y1="9" x2="15" y2="15"/>
-              <line x1="15" y1="9" x2="9" y2="15"/>
-            </svg>
-            <p>No questions match your search</p>
-            <button onClick={() => setSearchQuery('')} className="reset-search">
-              View all questions
-            </button>
-          </div>
-        )}
-      </div>
-    </section>
+      )}
+    </div>
   );
 };
 

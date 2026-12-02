@@ -13,7 +13,7 @@ const initializeChatbot = () => {
   
   
   const API_KEY = process.env.NEXT_PUBLIC_GEMINI_CHATBOT_API_KEY;
-  const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${API_KEY}`;
+  const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${API_KEY}`;
 
   const userData = { message: null, mime_type: null, file: {} };
 
